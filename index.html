@@ -1044,7 +1044,7 @@
           if (!raw) return structuredClone(DEFAULT_STATE);
           const parsed = JSON.parse(raw);
           return {
-            screen: [1, 2, 3].includes(parsed.screen) ? parsed.screen : 1,
+            screen: 1, // always start on the opening screen after a refresh; her choices are kept
             theme: parsed.theme === 'pizza' ? 'pizza' : 'hearts',
             selectedDate: DATES.some(d => d.id === parsed.selectedDate) ? parsed.selectedDate : null,
             backupLater: Boolean(parsed.backupLater),
