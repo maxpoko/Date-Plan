@@ -1100,7 +1100,8 @@
         { id: 'iceland', label: 'Iceland debrief & going through all the photos' },
         { id: 'dinner',  label: 'Dinner & cocktails' },
         { id: 'tiktok',  label: 'TikTok creation' },
-        { id: 'photobooth', label: 'Photobooth taking' }
+        { id: 'photobooth', label: 'Photobooth taking' },
+        { id: 'chud', label: 'Chud and watch weird documentaries with snacks' }
       ];
 
       const TIME_SLOTS = ['Evening', 'Post-nap', 'Late night'];
@@ -2016,6 +2017,8 @@
           ? `${slotTimes[0]}-${slotTimes[1]}`
           : state.timeSlot, 'c-display');
         kvRow('ROUTE', 'KEF -> MAN // REUNION', 'c-primary');
+        const nextLeg = padRight(' NEXT LEG: MAN -> PRG', INNER_W);
+        boxRow(nextLeg, `<span class="c-accent">${escapeHtml(nextLeg)}</span>`);
 
         // Perforated Tear Line
         pushRaw(borderMid, `<span class="c-border">${borderMid}</span>`);
