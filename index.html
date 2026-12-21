@@ -119,30 +119,41 @@
        ========================================================================= */
     .theme-toggle {
       position: fixed;
-      top: calc(14px + var(--safe-top));
-      right: 16px;
+      top: calc(10px + var(--safe-top));
+      right: 12px;
       z-index: 40;
+      display: flex;
+      gap: 3px;
+      padding: 3px;
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: 11px;
       letter-spacing: 0.08em;
-      color: var(--muted);
-      padding: 5px 8px;
-      border: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(0, 0, 0, 0.82);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      box-shadow: 0 0 14px var(--glow-soft);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
-      transition: color 250ms ease, border-color 250ms ease, opacity 300ms ease, text-shadow 250ms ease;
-      opacity: 0.55;
       user-select: none;
     }
 
-    .theme-toggle:hover,
-    .theme-toggle:active,
-    [data-theme="pizza"] .theme-toggle {
+    .theme-toggle .theme-opt {
+      padding: 7px 11px;
+      border-radius: 999px;
+      color: var(--text);
+      opacity: 0.7;
+      transition: background-color 220ms ease, color 220ms ease, opacity 220ms ease;
+    }
+
+    .theme-toggle .theme-opt.is-active {
+      background: var(--primary);
+      color: #000;
+      font-weight: 500;
       opacity: 1;
-      color: var(--primary);
-      border-color: var(--accent);
-      text-shadow: 0 0 10px var(--glow-accent);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.96);
     }
 
     /* Circular Music Toggle matching screenshots (bottom-right) */
@@ -893,9 +904,9 @@
     type="button"
     id="theme-toggle"
     class="theme-toggle"
-    aria-label="Toggle theme"
-    title="Toggle chat theme"
-  >[ theme: ♥&#xFE0E; ]</button>
+    aria-label="Switch to pizza theme"
+    title="Switch theme"
+  ><span class="theme-opt is-active">&#x2665;&#xFE0E; HEARTS</span><span class="theme-opt">PIZZA</span></button>
 
   <audio id="song" loop preload="auto" playsinline></audio>
 
@@ -1175,9 +1186,11 @@
 
       function applyTheme() {
         document.documentElement.setAttribute('data-theme', state.theme);
-        themeToggleBtn.innerHTML = state.theme === 'pizza'
-          ? '[ theme: PIZZA ]'
-          : '[ theme: &#x2665;&#xFE0E; ]';
+        const onPizza = state.theme === 'pizza';
+        themeToggleBtn.querySelectorAll('.theme-opt').forEach((el, i) => {
+          el.classList.toggle('is-active', i === (onPizza ? 1 : 0));
+        });
+        themeToggleBtn.setAttribute('aria-label', onPizza ? 'Switch to hearts theme' : 'Switch to pizza theme');
 
         // Update Screen 2 decorative stub if needed
         const divider = document.getElementById('ascii-divider');
