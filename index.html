@@ -2343,6 +2343,16 @@
         requestAnimationFrame(drawHeartBlock);
       }
 
+      // Safari can restore the page from memory (back button, reopening a tab) without reloading it,
+      // so go back to the opening screen then too
+      window.addEventListener('pageshow', (e) => {
+        if (!e.persisted || state.screen === 1) return;
+        opening = false;
+        openStart = 0;
+        document.getElementById('screen-1').classList.remove('is-opening');
+        showScreen(1, true);
+      });
+
       let resizeTimer = null;
       window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);
