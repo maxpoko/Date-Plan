@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="hearts">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>For when you're back</title>
+
+  <!-- Editorial serif + crisp monospace fonts with graceful system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=JetBrains+Mono:wght@300;400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* =========================================================================
+       1. THEME TOKENS & DESIGN SYSTEM
+       ========================================================================= */
+    :root {
+      --bg: #000000;
+      --primary: #ffb6c8;
+      --accent: #ff4d7d;
+      --crimson: #d92652;
+      --text: #e8cfd6;
+      --display: #fff8fa;
+      --muted: #5a4850;
+      --dim: #4a3f44;
+      --border: #261b20;
+      --glow-display: rgba(255, 182, 200, 0.35);
+      --glow-accent: rgba(255, 77, 125, 0.45);
+      --glow-soft: rgba(255, 182, 200, 0.16);
+      --highlight-bg: rgba(255, 77, 125, 0.11);
+      --error: #ff6b8b;
+
+      --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', 'Courier New', monospace;
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ascii-size: clamp(9.5px, 2.75vw, 12.5px);
+    }
+
+    /* Secret Joke Theme: NEON PIZZA */
+    [data-theme="pizza"] {
+      --primary: #ffe600;
+      --accent: #ff5e1a;
+      --crimson: #ff2a6d;
+      --text: #fff3c4;
+      --display: #fffdf0;
+      --muted: #7a5c38;
+      --dim: #544234;
+      --border: #3d2412;
+      --glow-display: rgba(255, 230, 0, 0.4);
+      --glow-accent: rgba(255, 94, 26, 0.6);
+      --glow-soft: rgba(255, 230, 0, 0.18);
+      --highlight-bg: rgba(255, 94, 26, 0.16);
+      --error: #ff2a6d;
+    }
+
+    /* =========================================================================
+       2. RESET & BASE LAYOUT
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--text);
+      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible {
+      outline: 1px dashed var(--primary);
+      outline-offset: 3px;
+    }
+
+    /* Persistent Ambient Particle Canvas */
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* =========================================================================
+       3. PERSISTENT FLOATING CONTROLS (THEME TOGGLE & MUSIC BUTTON)
+       ========================================================================= */
+    .theme-toggle {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      right: 16px;
+      z-index: 40;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: color 250ms ease, border-color 250ms ease, opacity 300ms ease, text-shadow 250ms ease;
+      opacity: 0.55;
+      user-select: none;
+    }
+
+    .theme-toggle:hover,
+    .theme-toggle:active,
+    [data-theme="pizza"] .theme-toggle {
+      opacity: 1;
+      color: var(--primary);
+      border-color: var(--accent);
+      text-shadow: 0 0 10px var(--glow-accent);
+    }
+
+    /* Circular Music Toggle matching screenshots (bottom-right) */
+    .music-btn {
+      position: fixed;
+      right: 18px;
+      bottom: calc(20px + var(--safe-bottom));
+      z-index: 50;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(14, 11, 13, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 248, 250, 0.72);
+      transition: border-color 300ms ease, color 300ms ease, box-shadow 300ms ease, transform 200ms ease;
+    }
+
+    .music-btn:active {
+      transform: scale(0.93);
+    }
+
+    .music-btn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+      transition: opacity 250ms ease;
+    }
+
+    .music-btn .slash {
+      opacity: 0.65;
+      transition: opacity 250ms ease;
+    }
+
+    .music-btn.is-playing {
+      color: var(--primary);
+      border-color: rgba(255, 182, 200, 0.42);
+      box-shadow: 0 0 18px var(--glow-soft), inset 0 0 10px var(--glow-soft);
+      animation: musicPulse 3.2s ease-in-out infinite;
+    }
+
+    [data-theme="pizza"] .music-btn.is-playing {
+      border-color: rgba(255, 230, 0, 0.55);
+    }
+
+    .music-btn.is-playing .slash {
+      opacity: 0;
+    }
+
+    @keyframes musicPulse {
+      0%, 100% {
+        box-shadow: 0 0 12px var(--glow-soft), inset 0 0 8px var(--glow-soft);
+      }
+      50% {
+        box-shadow: 0 0 24px var(--glow-accent), inset 0 0 14px var(--glow-soft);
+      }
+    }
+
+    /* =========================================================================
+       4. STAGE & SCREEN TRANSITIONS
+       ========================================================================= */
+    .stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      min-height: 100dvh;
+    }
+
+    .screen {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+      width: 100%;
+    }
+
+    .screen.is-mounted {
+      display: flex;
+    }
+
+    .screen.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Shared Display Serif Typography */
+    .serif-title {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      color: var(--display);
+      text-shadow: 0 0 18px var(--glow-display);
+      letter-spacing: 0.015em;
+      text-align: center;
+      line-height: 1.18;
+    }
+
+    .serif-italic {
+      font-style: italic;
+    }
+
+    .serif-accent {
+      font-style: italic;
+      color: var(--primary);
+      text-shadow: 0 0 16px var(--glow-accent);
+    }
+
+    /* =========================================================================
+       5. SCREEN 1: THE REVEAL (LANDING)
+       ========================================================================= */
+    #screen-1 {
+      min-height: 100dvh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(64px + var(--safe-top)) 16px calc(76px + var(--safe-bottom));
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .reveal-header {
+      font-size: clamp(2rem, 8.5vw, 2.75rem);
+      font-style: italic;
+      font-weight: 300;
+    }
+
+    .reveal-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 356px;
+      margin: 20px auto;
+      position: relative;
+    }
+
+    .heart-trigger {
+      display: block;
+      width: 100%;
+      cursor: pointer;
+      text-align: center;
+      padding: 4px;
+      transition: transform 350ms ease;
+    }
+
+    .heart-trigger:active {
+      transform: scale(0.985);
+    }
+
+    #heart-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    .reveal-prompt {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 300;
+      font-size: clamp(1.35rem, 5.4vw, 1.75rem);
+      color: rgba(255, 240, 245, 0.86);
+      text-shadow: 0 0 14px var(--glow-display);
+      letter-spacing: 0.02em;
+      animation: breathe 3.4s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { opacity: 0.42; }
+      50% { opacity: 0.95; }
+    }
+
+    /* =========================================================================
+       6. SCREEN 2: THE BOOKING PORTAL
+       ========================================================================= */
+    #screen-2 {
+      min-height: 100dvh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: calc(48px + var(--safe-top)) 12px calc(86px + var(--safe-bottom));
+    }
+
+    .portal-shell {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .portal-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 0 8px;
+    }
+
+    .portal-header h1 {
+      font-size: clamp(1.65rem, 6.8vw, 2.25rem);
+      font-weight: 400;
+    }
+
+    .portal-subtitle {
+      font-family: var(--font-mono);
+      font-size: clamp(10px, 2.7vw, 11.5px);
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Secret Pizza Warning Banner */
+    .pizza-warning {
+      display: none;
+      width: 100%;
+      max-width: 36ch;
+      font-family: var(--font-mono);
+      font-size: var(--ascii-size);
+      line-height: 1.35;
+      color: #ffe600;
+      border-top: 1px dashed #ff5e1a;
+      border-bottom: 1px dashed #ff5e1a;
+      background: rgba(255, 94, 26, 0.12);
+      padding: 7px 6px;
+      text-align: center;
+      text-shadow: 0 0 10px rgba(255, 94, 26, 0.7);
+      animation: pizzaFlicker 2.2s ease-in-out infinite;
+    }
+
+    [data-theme="pizza"] .pizza-warning {
+      display: block;
+    }
+
+    @keyframes pizzaFlicker {
+      0%, 100% { opacity: 1; }
+      48% { opacity: 0.96; }
+      50% { opacity: 0.76; }
+      52% { opacity: 1; }
+    }
+
+    /* Strict Monospace ASCII Containers (<= 36 chars wide, zero wrap) */
+    .ascii-block {
+      font-family: var(--font-mono);
+      font-size: var(--ascii-size);
+      line-height: 1.25;
+      white-space: pre;
+      margin: 0 auto;
+      user-select: none;
+    }
+
+    /* Color Helpers for Multi-tone ASCII */
+    .c-border { color: var(--muted); }
+    .c-primary { color: var(--primary); text-shadow: 0 0 10px var(--glow-soft); }
+    .c-accent { color: var(--accent); text-shadow: 0 0 12px var(--glow-accent); }
+    .c-crimson { color: var(--crimson); }
+    .c-display { color: var(--display); }
+    .c-muted { color: var(--muted); }
+    .c-dim { color: var(--dim); }
+
+    /* Interactive ASCII Date Table (exact 36 chars per line) */
+    .date-terminal {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .ascii-table {
+      font-family: var(--font-mono);
+      font-size: var(--ascii-size);
+      line-height: 1.25;
+      white-space: pre;
+      display: inline-flex;
+      flex-direction: column;
+    }
+
+    .ascii-line {
+      white-space: pre;
+      display: block;
+    }
+
+    .date-row-btn {
+      font-family: var(--font-mono);
+      font-size: var(--ascii-size);
+      line-height: 1.25;
+      white-space: pre;
+      display: block;
+      padding: 5px 0;
+      color: var(--text);
+      transition: color 180ms ease, background-color 180ms ease, text-shadow 180ms ease;
+    }
+
+    .date-row-btn:hover {
+      color: var(--display);
+    }
+
+    .date-row-btn.is-selected {
+      background: var(--highlight-bg);
+      color: var(--display);
+      text-shadow: 0 0 10px var(--glow-soft);
+    }
+
+    .date-row-btn.is-selected .day-bracket {
+      color: var(--primary);
+      text-shadow: 0 0 12px var(--glow-accent);
+      font-weight: 500;
+    }
+
+    .date-row-btn.is-selected .sel-tag {
+      color: var(--accent);
+      text-shadow: 0 0 10px var(--glow-accent);
+    }
+
+    .date-readout {
+      font-family: var(--font-mono);
+      font-size: var(--ascii-size);
+      line-height: 1.35;
+      width: 36ch;
+      max-width: 100%;
+      margin-top: 8px;
+      color: var(--primary);
+      text-shadow: 0 0 10px var(--glow-soft);
+      white-space: pre-wrap;
+    }
+
+    /* Section Blocks constrained to 36ch width to match ASCII boxes */
+    .form-section {
+      width: 36ch;
+      max-width: calc(100vw - 24px);
+      font-family: var(--font-mono);
+      font-size: var(--ascii-size);
+      line-height: 1.35;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .section-divider {
+      white-space: pre;
+      line-height: 1.25;
+      color: var(--muted);
+      margin-bottom: 2px;
+      user-select: none;
+    }
+
+    .section-divider .sec-title {
+      color: var(--primary);
+      text-shadow: 0 0 10px var(--glow-soft);
+    }
+
+    /* Interactive ASCII Checkboxes & Radios */
+    .ascii-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 1ch;
+      padding: 5px 4px;
+      width: 100%;
+      color: var(--text);
+      transition: color 180ms ease, background-color 180ms ease, text-shadow 180ms ease;
+    }
+
+    .ascii-option:hover {
+      color: var(--display);
+    }
+
+    .ascii-option .marker {
+      flex-shrink: 0;
+      color: var(--muted);
+      transition: color 180ms ease, text-shadow 180ms ease;
+    }
+
+    .ascii-option .opt-label {
+      flex: 1;
+      white-space: normal;
+      word-break: break-word;
+    }
+
+    .ascii-option.is-checked {
+      color: var(--display);
+      background: var(--highlight-bg);
+    }
+
+    .ascii-option.is-checked .marker {
+      color: var(--accent);
+      text-shadow: 0 0 10px var(--glow-accent);
+    }
+
+    .ascii-option.is-checked .opt-label {
+      color: var(--primary);
+      text-shadow: 0 0 8px var(--glow-soft);
+    }
+
+    /* Backup Checkbox directly under date readout */
+    .backup-wrap {
+      width: 36ch;
+      max-width: calc(100vw - 24px);
+      font-family: var(--font-mono);
+      font-size: var(--ascii-size);
+      line-height: 1.35;
+      margin-top: 4px;
+    }
+
+    /* Time Slot Radio Row */
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* CTA & Inline Validation Error */
+    .cta-area {
+      width: 36ch;
+      max-width: calc(100vw - 24px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .ascii-cta {
+      font-family: var(--font-mono);
+      font-size: clamp(11px, 3.1vw, 13px);
+      letter-spacing: 0.08em;
+      color: var(--display);
+      padding: 12px 18px;
+      text-align: center;
+      border: 1px solid rgba(255, 182, 200, 0.32);
+      background: rgba(255, 77, 125, 0.08);
+      text-shadow: 0 0 12px var(--glow-display);
+      box-shadow: 0 0 20px var(--glow-soft);
+      transition: transform 150ms ease, border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease, color 220ms ease;
+    }
+
+    [data-theme="pizza"] .ascii-cta {
+      border-color: rgba(255, 230, 0, 0.55);
+      background: rgba(255, 94, 26, 0.14);
+    }
+
+    .ascii-cta:hover {
+      border-color: var(--primary);
+      background: rgba(255, 77, 125, 0.16);
+      box-shadow: 0 0 26px var(--glow-accent);
+    }
+
+    .ascii-cta:active {
+      transform: scale(0.97);
+    }
+
+    .form-error {
+      min-height: 1.4em;
+      font-family: var(--font-mono);
+      font-size: var(--ascii-size);
+      color: var(--error);
+      text-shadow: 0 0 10px var(--glow-accent);
+      text-align: center;
+      opacity: 0;
+      transition: opacity 200ms ease;
+    }
+
+    .form-error.is-visible {
+      opacity: 1;
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-7px); }
+      36% { transform: translateX(7px); }
+      54% { transform: translateX(-5px); }
+      72% { transform: translateX(5px); }
+      88% { transform: translateX(-2px); }
+    }
+
+    .is-shaking {
+      animation: shakeX 380ms ease;
+    }
+
+    /* =========================================================================
+       7. SCREEN 3: ASCII CONFIRMATION TICKET
+       ========================================================================= */
+    #screen-3 {
+      min-height: 100dvh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(48px + var(--safe-top)) 12px calc(86px + var(--safe-bottom));
+    }
+
+    .ticket-shell {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .ticket-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ticket-header h2 {
+      font-size: clamp(1.95rem, 7.6vw, 2.6rem);
+      font-weight: 400;
+    }
+
+    .ticket-sub {
+      font-family: var(--font-mono);
+      font-size: clamp(10px, 2.7vw, 11.5px);
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    #ascii-ticket {
+      font-family: var(--font-mono);
+      font-size: var(--ascii-size);
+      line-height: 1.25;
+      white-space: pre;
+      color: var(--text);
+      margin: 4px auto;
+      text-shadow: 0 0 14px rgba(255, 182, 200, 0.12);
+    }
+
+    .ticket-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .action-btn {
+      font-family: var(--font-mono);
+      font-size: clamp(10.5px, 2.9vw, 12px);
+      letter-spacing: 0.06em;
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.5);
+      transition: color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 150ms ease;
+    }
+
+    .action-btn.primary-action {
+      border-color: rgba(255, 182, 200, 0.35);
+      color: var(--primary);
+      text-shadow: 0 0 10px var(--glow-soft);
+    }
+
+    .action-btn:hover {
+      border-color: var(--primary);
+      color: var(--display);
+      box-shadow: 0 0 16px var(--glow-soft);
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .action-btn.is-copied {
+      border-color: var(--accent);
+      color: var(--display);
+      text-shadow: 0 0 12px var(--glow-accent);
+      box-shadow: 0 0 18px var(--glow-accent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal-prompt,
+      .music-btn.is-playing,
+      .pizza-warning {
+        animation: none;
+      }
+      .screen {
+        transition: opacity 200ms ease;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Persistent Ambient Canvas: sparse pixel hearts (or pizza slices), '+' crosses, and faint dust -->
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+  <!-- Discreet Floating Theme Toggle (hearts <-> secret neon pizza) -->
+  <button
+    type="button"
+    id="theme-toggle"
+    class="theme-toggle"
+    aria-label="Toggle theme"
+    title="Toggle chat theme"
+  >[ theme: ♥&#xFE0E; ]</button>
+
+  <audio id="song" loop preload="auto" playsinline></audio>
+
+  <!-- Floating music button -->
+  <button
+    type="button"
+    id="music-btn"
+    class="music-btn"
+    aria-label="Toggle ambient music"
+    aria-pressed="false"
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l10-2v11" />
+      <circle cx="6.5" cy="18" r="2.5" fill="currentColor" stroke="none" />
+      <circle cx="16.5" cy="14" r="2.5" fill="currentColor" stroke="none" />
+      <line class="slash" x1="4" y1="4" x2="20" y2="20" stroke-width="1.6" />
+    </svg>
+  </button>
+
+  <main class="stage">
+    <!-- =======================================================================
+         SCREEN 1: THE REVEAL (LANDING)
+         ======================================================================= -->
+    <section id="screen-1" class="screen" aria-label="Opening reveal">
+      <h1 class="serif-title reveal-header">For you</h1>
+
+      <div class="reveal-center">
+        <button type="button" id="open-portal-btn" class="heart-trigger" aria-label="Tap to open booking portal">
+          <canvas id="heart-canvas"></canvas>
+        </button>
+      </div>
+
+      <button type="button" id="open-prompt-btn" class="reveal-prompt">Tap to open</button>
+    </section>
+
+    <!-- =======================================================================
+         SCREEN 2: THE BOOKING PORTAL
+         ======================================================================= -->
+    <section id="screen-2" class="screen" aria-label="Date booking portal">
+      <div class="portal-shell">
+        <header class="portal-header">
+          <h1 class="serif-title">
+            Book me in to<br />
+            your busy schedule
+          </h1>
+          <p class="portal-subtitle">v2.0 // post-Iceland booking terminal</p>
+        </header>
+
+        <!-- Revealed exclusively in secret Neon Pizza theme -->
+        <div class="pizza-warning" role="status" aria-live="polite">
+          really? the pizza theme again?
+        </div>
+
+        <!-- Compact Multi-tone ASCII Decorative Stub (exact 36 chars wide) -->
+        <pre class="ascii-block" id="ascii-divider" aria-hidden="true"><span class="c-border">┌──────────────────────────────────┐</span>
+<span class="c-border">│</span>  <span class="c-accent">&lt;3</span>  <span class="c-primary">KEF ---&gt; MAN</span> <span class="c-muted">//</span> <span class="c-display">REUNION</span> <span class="c-accent">&lt;3</span>  <span class="c-border">│</span>
+<span class="c-border">└──────────────────────────────────┘</span></pre>
+
+        <!-- 01. Interactive Monospace Date Selector (1-7 Jan 2027, 36 chars wide) -->
+        <div class="date-terminal">
+          <div class="ascii-table" role="radiogroup" aria-label="Select a date in week of 1 to 7 January 2027">
+            <span class="ascii-line c-border">┌──────────────────────────────────┐</span>
+            <span class="ascii-line"><span class="c-border">│</span> <span class="c-primary">01. DATE</span> <span class="c-muted">//</span> <span class="c-display">WEEK OF 1-7 JAN 2027</span> <span class="c-border">│</span></span>
+            <span class="ascii-line c-border">├──────────────────────────────────┤</span>
+            <div id="date-rows"></div>
+            <span class="ascii-line c-border">└──────────────────────────────────┘</span>
+          </div>
+
+          <div id="date-readout" class="date-readout" aria-live="polite">&gt; Selected: none yet</div>
+
+          <div class="backup-wrap">
+            <button
+              type="button"
+              id="backup-checkbox"
+              class="ascii-option"
+              role="checkbox"
+              aria-checked="false"
+            >
+              <span class="marker">[ ]</span>
+              <span class="opt-label">Backup: once we have recovered from NYE</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 02. Activity Selection -->
+        <div class="form-section" role="group" aria-label="Select activities">
+          <div class="section-divider">── <span class="sec-title">02. AGENDA</span> ──────────────────────</div>
+          <div id="activity-list"></div>
+        </div>
+
+        <!-- 03. Time Slot Picker -->
+        <div class="form-section" role="radiogroup" aria-label="Select time slot">
+          <div class="section-divider">── <span class="sec-title">03. TIME SLOT</span> ───────────────────</div>
+          <div id="timeslot-list" class="radio-group"></div>
+        </div>
+
+        <!-- 04. Mandatory Terms & Conditions -->
+        <div class="form-section" role="group" aria-label="Before you book">
+          <div class="section-divider">── <span class="sec-title">04. BEFORE YOU BOOK</span> ─────────────</div>
+          <div id="terms-list"></div>
+        </div>
+
+        <!-- Submit CTA + Inline Error -->
+        <div class="cta-area">
+          <button type="button" id="submit-btn" class="ascii-cta">[ BOOK IT ]</button>
+          <div id="form-error" class="form-error" role="alert" aria-live="assertive"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SCREEN 3: ASCII CONFIRMATION TICKET
+         ======================================================================= -->
+    <section id="screen-3" class="screen" aria-label="Confirmation ticket">
+      <div class="ticket-shell">
+        <header class="ticket-header">
+          <h2 class="serif-title">It's a date, <span class="serif-accent">pretty</span></h2>
+          <p class="ticket-sub">screenshot this and send it over</p>
+        </header>
+
+        <!-- Revealed if she booked while on Neon Pizza theme -->
+        <div class="pizza-warning" role="status">
+          really? the pizza theme again?
+        </div>
+
+        <!-- Ornate 36-char ASCII Boarding Pass rendered dynamically -->
+        <pre id="ascii-ticket" aria-label="Booking confirmation boarding pass"></pre>
+
+        <div class="ticket-actions">
+          <button type="button" id="copy-btn" class="action-btn primary-action">[ COPY SUMMARY ]</button>
+          <button type="button" id="edit-btn" class="action-btn">[ EDIT BOOKING ]</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =======================================================================
+         1. DATA DEFINITIONS & STATE (PERSISTED TO LOCALSTORAGE)
+         ======================================================================= */
+      const STORAGE_KEY = 'maxpoko_date_portal_v3';
+
+      // Exact calendar for Week of 1-7 Jan 2027 (1 Jan 2027 is a Friday)
+      const DATES = [
+        { id: '2027-01-01', dow: 'Fri', day: '01', full: 'Fri 01 Jan 2027' },
+        { id: '2027-01-02', dow: 'Sat', day: '02', full: 'Sat 02 Jan 2027' },
+        { id: '2027-01-03', dow: 'Sun', day: '03', full: 'Sun 03 Jan 2027' },
+        { id: '2027-01-04', dow: 'Mon', day: '04', full: 'Mon 04 Jan 2027' },
+        { id: '2027-01-05', dow: 'Tue', day: '05', full: 'Tue 05 Jan 2027' },
+        { id: '2027-01-06', dow: 'Wed', day: '06', full: 'Wed 06 Jan 2027' },
+        { id: '2027-01-07', dow: 'Thu', day: '07', full: 'Thu 07 Jan 2027' }
+      ];
+
+      const ACTIVITIES = [
+        { id: 'stardew', label: 'Stardew Valley co-op' },
+        { id: 'prague',  label: 'Prague Accom War Room & Planning' },
+        { id: 'iceland', label: 'Iceland debrief & going through all the photos' },
+        { id: 'dinner',  label: 'Dinner & cocktails' },
+        { id: 'tiktok',  label: 'TikTok creation' },
+        { id: 'photobooth', label: 'Photobooth taking' }
+      ];
+
+      const TIME_SLOTS = ['Evening', 'Post-nap', 'Late night'];
+
+      const TERMS = [
+        { id: 'no_pizza', label: 'I won\'t put the chat on pizza theme again' },
+        { id: 'kiss', label: 'We can kiss' }
+      ];
+
+      const DEFAULT_STATE = {
+        screen: 1,
+        theme: 'hearts',
+        selectedDate: null,
+        backupLater: false,
+        activities: ['stardew', 'dinner'],
+        timeSlot: 'Evening',
+        terms: {
+          no_pizza: false,
+          kiss: false
+        },
+        bookingId: null
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            screen: [1, 2, 3].includes(parsed.screen) ? parsed.screen : 1,
+            theme: parsed.theme === 'pizza' ? 'pizza' : 'hearts',
+            selectedDate: DATES.some(d => d.id === parsed.selectedDate) ? parsed.selectedDate : null,
+            backupLater: Boolean(parsed.backupLater),
+            activities: Array.isArray(parsed.activities)
+              ? parsed.activities.filter(id => ACTIVITIES.some(a => a.id === id))
+              : [...DEFAULT_STATE.activities],
+            timeSlot: TIME_SLOTS.includes(parsed.timeSlot) ? parsed.timeSlot : 'Evening',
+            terms: {
+              no_pizza: Boolean(parsed.terms && parsed.terms.no_pizza),
+              kiss: Boolean(parsed.terms && parsed.terms.kiss)
+            },
+            bookingId: typeof parsed.bookingId === 'string' && parsed.bookingId.length > 0
+              ? parsed.bookingId
+              : null
+          };
+        } catch {
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      const state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // Ignore storage errors in restricted private browsing modes
+        }
+      }
+
+      /* =======================================================================
+         2. THEME MANAGEMENT (HEARTS <-> NEON PIZZA)
+         ======================================================================= */
+      const themeToggleBtn = document.getElementById('theme-toggle');
+
+      function applyTheme() {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        themeToggleBtn.innerHTML = state.theme === 'pizza'
+          ? '[ theme: PIZZA ]'
+          : '[ theme: &#x2665;&#xFE0E; ]';
+
+        // Update Screen 2 decorative stub if needed
+        const divider = document.getElementById('ascii-divider');
+        if (state.theme === 'pizza') {
+          divider.innerHTML =
+            `<span class="c-border">┌──────────────────────────────────┐</span>\n` +
+            `<span class="c-border">│</span>  <span class="c-accent">/\\</span>  <span class="c-primary">KEF ---&gt; MAN</span> <span class="c-muted">//</span> <span class="c-display">REUNION</span> <span class="c-accent">/\\</span>  <span class="c-border">│</span>\n` +
+            `<span class="c-border">└──────────────────────────────────┘</span>`;
+        } else {
+          divider.innerHTML =
+            `<span class="c-border">┌──────────────────────────────────┐</span>\n` +
+            `<span class="c-border">│</span>  <span class="c-accent">&lt;3</span>  <span class="c-primary">KEF ---&gt; MAN</span> <span class="c-muted">//</span> <span class="c-display">REUNION</span> <span class="c-accent">&lt;3</span>  <span class="c-border">│</span>\n` +
+            `<span class="c-border">└──────────────────────────────────┘</span>`;
+        }
+
+        // Keep ticket status stamp live if currently viewing Screen 3
+        if (state.screen === 3) {
+          renderTicket();
+        }
+      }
+
+      themeToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.theme = state.theme === 'hearts' ? 'pizza' : 'hearts';
+        applyTheme();
+        saveState();
+      });
+
+      /* =======================================================================
+         3. PERSISTENT AMBIENT CANVAS (PIXEL HEARTS / PIZZA, '+' SPARKLES, DUST)
+         ======================================================================= */
+      const ambientCanvas = document.getElementById('ambient-canvas');
+      const aCtx = ambientCanvas.getContext('2d');
+      let aWidth = 0;
+      let aHeight = 0;
+      let particles = [];
+
+      // 5x5 pixel-heart bitmap (matches the tiny drifting hearts in screenshots)
+      const HEART_PIXELS = [
+        [0, 1, 0, 1, 0],
+        [1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1],
+        [0, 1, 1, 1, 0],
+        [0, 0, 1, 0, 0]
+      ];
+
+      // 5x5 pixel-pizza slice bitmap (for secret Neon Pizza mode)
+      const PIZZA_PIXELS = [
+        [2, 2, 2, 2, 2], // crust
+        [1, 3, 1, 1, 1], // cheese + pepperoni
+        [0, 1, 1, 3, 0],
+        [0, 1, 1, 0, 0],
+        [0, 0, 1, 0, 0]
+      ];
+
+      function initAmbientParticles() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        aWidth = window.innerWidth;
+        aHeight = window.innerHeight;
+        ambientCanvas.width = Math.floor(aWidth * dpr);
+        ambientCanvas.height = Math.floor(aHeight * dpr);
+        aCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Low, calm density matching the reference screenshots
+        const count = Math.min(54, Math.max(30, Math.floor((aWidth * aHeight) / 11500)));
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          const r = Math.random();
+          const type = r < 0.54 ? 'dust' : (r < 0.78 ? 'cross' : 'emblem');
+          particles.push({
+            type,
+            x: Math.random() * aWidth,
+            y: Math.random() * aHeight,
+            vy: -(0.07 + Math.random() * 0.16),
+            vx: (Math.random() - 0.5) * 0.06,
+            swayAmp: 0.12 + Math.random() * 0.25,
+            swayFreq: 0.0004 + Math.random() * 0.0007,
+            phase: Math.random() * Math.PI * 2,
+            size: type === 'dust'
+              ? 0.7 + Math.random() * 1.15
+              : (type === 'cross' ? 2.4 + Math.random() * 2.2 : 1.05 + Math.random() * 0.55),
+            baseAlpha: type === 'dust'
+              ? 0.16 + Math.random() * 0.34
+              : (type === 'cross' ? 0.22 + Math.random() * 0.36 : 0.26 + Math.random() * 0.42),
+            twinkleSpeed: 0.0008 + Math.random() * 0.0016
+          });
+        }
+      }
+
+      function drawAmbient(now) {
+        aCtx.clearRect(0, 0, aWidth, aHeight);
+        const isPizza = state.theme === 'pizza';
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.y += p.vy;
+          p.x += p.vx + Math.sin(now * p.swayFreq + p.phase) * p.swayAmp * 0.25;
+
+          if (p.y < -14) {
+            p.y = aHeight + 14;
+            p.x = Math.random() * aWidth;
+          }
+          if (p.x < -14) p.x = aWidth + 14;
+          if (p.x > aWidth + 14) p.x = -14;
+
+          const twinkle = 0.58 + 0.42 * Math.sin(now * p.twinkleSpeed + p.phase);
+          const alpha = p.baseAlpha * twinkle;
+
+          if (p.type === 'dust') {
+            aCtx.fillStyle = isPizza
+              ? `rgba(255, 236, 160, ${alpha.toFixed(3)})`
+              : `rgba(255, 232, 240, ${alpha.toFixed(3)})`;
+            aCtx.fillRect(p.x, p.y, p.size, p.size);
+          } else if (p.type === 'cross') {
+            aCtx.strokeStyle = isPizza
+              ? `rgba(255, 230, 0, ${alpha.toFixed(3)})`
+              : `rgba(255, 224, 234, ${alpha.toFixed(3)})`;
+            aCtx.lineWidth = 0.85;
+            const s = p.size;
+            aCtx.beginPath();
+            aCtx.moveTo(p.x - s, p.y);
+            aCtx.lineTo(p.x + s, p.y);
+            aCtx.moveTo(p.x, p.y - s);
+            aCtx.lineTo(p.x, p.y + s);
+            aCtx.stroke();
+          } else {
+            const px = p.size;
+            const ox = p.x - (2.5 * px);
+            const oy = p.y - (2.5 * px);
+            const grid = isPizza ? PIZZA_PIXELS : HEART_PIXELS;
+
+            for (let row = 0; row < 5; row++) {
+              for (let col = 0; col < 5; col++) {
+                const cell = grid[row][col];
+                if (!cell) continue;
+                if (isPizza) {
+                  if (cell === 2) aCtx.fillStyle = `rgba(255, 94, 26, ${alpha.toFixed(3)})`;
+                  else if (cell === 3) aCtx.fillStyle = `rgba(255, 42, 109, ${alpha.toFixed(3)})`;
+                  else aCtx.fillStyle = `rgba(255, 230, 0, ${alpha.toFixed(3)})`;
+                } else {
+                  aCtx.fillStyle = `rgba(255, 134, 168, ${alpha.toFixed(3)})`;
+                }
+                aCtx.fillRect(ox + col * px, oy + row * px, px + 0.15, px + 0.15);
+              }
+            }
+          }
+        }
+
+        requestAnimationFrame(drawAmbient);
+      }
+
+      /* =======================================================================
+         4. SCREEN 1: MICRO-TEXT IMPLICIT HEART CANVAS
+         ======================================================================= */
+      const heartCanvas = document.getElementById('heart-canvas');
+      const hCtx = heartCanvas.getContext('2d');
+      const HEART_PHRASE = 'you <3 open me <3 for you <3 ';
+      const HEART_COLS = 64;
+      const HEART_ROWS = 30;
+      let heartGridChars = [];
+      let hCssW = 320;
+      let hCssH = 276;
+
+      // Pre-build character grid seamlessly repeating the phrase
+      (function buildHeartGrid() {
+        let idx = 0;
+        for (let r = 0; r < HEART_ROWS; r++) {
+          const row = [];
+          for (let c = 0; c < HEART_COLS; c++) {
+            row.push(HEART_PHRASE[idx % HEART_PHRASE.length]);
+            idx++;
+          }
+          heartGridChars.push(row);
+        }
+      })();
+
+      function resizeHeartCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const containerW = Math.min(344, Math.max(268, window.innerWidth - 40));
+        hCssW = containerW;
+        hCssH = Math.round(containerW * 0.84);
+
+        heartCanvas.style.width = `${hCssW}px`;
+        heartCanvas.style.height = `${hCssH}px`;
+        heartCanvas.width = Math.floor(hCssW * dpr);
+        heartCanvas.height = Math.floor(hCssH * dpr);
+        hCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function mixRGB(c1, c2, t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        return `rgb(${Math.round(lerp(c1[0], c2[0], clamped))},${Math.round(lerp(c1[1], c2[1], clamped))},${Math.round(lerp(c1[2], c2[2], clamped))})`;
+      }
+
+      function drawHeartBlock(now) {
+        // Only draw when Screen 1 is visible to save mobile battery
+        if (state.screen === 1) {
+          hCtx.clearRect(0, 0, hCssW, hCssH);
+
+          const isPizza = state.theme === 'pizza';
+          const colDeep = isPizza ? [255, 42, 109]  : [217, 38, 82];   // #d92652
+          const colMid  = isPizza ? [255, 94, 26]   : [255, 107, 147]; // #ff6b93
+          const colSoft = isPizza ? [255, 230, 0]   : [255, 194, 209]; // #ffc2d1
+          const colOut  = isPizza ? 'rgba(96, 76, 56, 0.85)' : '#4a3f44';
+
+          const t = now * 0.001;
+          // Gentle living heartbeat pulse
+          const pulse = 1 + 0.032 * Math.sin(t * 2.0) + 0.014 * Math.sin(t * 4.0);
+
+          // Soft ambient core bloom behind heart text
+          const grad = hCtx.createRadialGradient(
+            hCssW * 0.5, hCssH * 0.49, 4,
+            hCssW * 0.5, hCssH * 0.49, hCssW * 0.34
+          );
+          grad.addColorStop(0, isPizza ? 'rgba(255, 94, 26, 0.20)' : 'rgba(217, 38, 82, 0.22)');
+          grad.addColorStop(0.65, isPizza ? 'rgba(255, 42, 109, 0.05)' : 'rgba(217, 38, 82, 0.05)');
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          hCtx.fillStyle = grad;
+          hCtx.fillRect(0, 0, hCssW, hCssH);
+
+          const cellW = hCssW / HEART_COLS;
+          const cellH = hCssH / HEART_ROWS;
+          const fontSize = Math.max(5.5, cellW * 1.48);
+          const aspect = hCssW / hCssH;
+
+          hCtx.font = `400 ${fontSize.toFixed(2)}px "JetBrains Mono", "SF Mono", "Courier New", monospace`;
+          hCtx.textAlign = 'center';
+          hCtx.textBaseline = 'middle';
+
+          for (let r = 0; r < HEART_ROWS; r++) {
+            const ny = (0.5 - (r + 0.5) / HEART_ROWS) * 2;
+            const py = (r + 0.5) * cellH;
+            const sy = ((ny * 2.12) + 0.14) / pulse;
+
+            for (let c = 0; c < HEART_COLS; c++) {
+              const ch = heartGridChars[r][c];
+              if (ch === ' ') continue;
+
+              const nx = ((c + 0.5) / HEART_COLS - 0.5) * 2;
+              const px = (c + 0.5) * cellW;
+              const sx = (nx * aspect * 2.12) / pulse;
+
+              // Implicit heart equation: (x^2 + y^2 - 1)^3 - x^2 * y^3 <= 0
+              const a = sx * sx + sy * sy - 1;
+              const eq = (a * a * a) - (sx * sx * sy * sy * sy);
+
+              if (eq <= 0) {
+                const depth = Math.min(1, Math.pow(-eq, 0.33));
+                const wave = 0.5 + 0.5 * Math.sin(t * 1.85 - sx * 1.6 + sy * 1.3);
+                const blend = Math.min(1, Math.max(0, depth * 0.72 + wave * 0.34));
+
+                hCtx.fillStyle = blend < 0.52
+                  ? mixRGB(colDeep, colMid, blend / 0.52)
+                  : mixRGB(colMid, colSoft, (blend - 0.52) / 0.48);
+                hCtx.fillText(ch, px, py);
+              } else {
+                hCtx.fillStyle = colOut;
+                hCtx.fillText(ch, px, py);
+              }
+            }
+          }
+        }
+        requestAnimationFrame(drawHeartBlock);
+      }
+
+      /* =======================================================================
+         5. MUSIC (song.mp3, stored next to index.html)
+         ======================================================================= */
+      const musicBtn = document.getElementById('music-btn');
+      const song = document.getElementById('song');
+      const SONG = 'song.mp3';
+
+      // Load the whole file up front and play it from memory; phones are fussy about streaming audio
+      let songURL = '';
+      fetch(SONG)
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.arrayBuffer();
+        })
+        .then((b) => {
+          songURL = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }));
+          song.src = songURL;
+          song.load();
+        })
+        .catch(() => {
+          song.src = SONG;
+        });
+
+      function setPlaying(playing) {
+        musicBtn.classList.toggle('is-playing', playing);
+        musicBtn.setAttribute('aria-pressed', String(playing));
+      }
+
+      song.addEventListener('play', () => setPlaying(true));
+      song.addEventListener('pause', () => setPlaying(false));
+
+      function toggleSong() {
+        if (!song.paused) {
+          song.pause();
+          return;
+        }
+        if (!song.src) song.src = songURL || SONG;
+        const p = song.play();
+        if (p && p.catch) p.catch(() => setPlaying(false));
+      }
+
+      musicBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleSong();
+      });
+
+      /* =======================================================================
+         6. SCREEN TRANSITION ENGINE
+         ======================================================================= */
+      const screens = {
+        1: document.getElementById('screen-1'),
+        2: document.getElementById('screen-2'),
+        3: document.getElementById('screen-3')
+      };
+
+      let isTransitioning = false;
+
+      function showScreen(targetNum, immediate = false) {
+        if (isTransitioning && !immediate) return;
+        const prevNum = state.screen;
+        state.screen = targetNum;
+        saveState();
+
+        if (targetNum === 3) {
+          renderTicket();
+        }
+
+        if (immediate) {
+          Object.entries(screens).forEach(([num, el]) => {
+            const active = Number(num) === targetNum;
+            el.classList.toggle('is-mounted', active);
+            el.classList.toggle('is-visible', active);
+          });
+          return;
+        }
+
+        isTransitioning = true;
+        const prevEl = screens[prevNum];
+        const nextEl = screens[targetNum];
+
+        if (prevEl && prevEl !== nextEl) {
+          prevEl.classList.remove('is-visible');
+        }
+
+        setTimeout(() => {
+          if (prevEl && prevEl !== nextEl) {
+            prevEl.classList.remove('is-mounted');
+          }
+          window.scrollTo({ top: 0, behavior: 'auto' });
+          nextEl.classList.add('is-mounted');
+
+          // Trigger CSS transition cleanly on next animation frame
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              nextEl.classList.add('is-visible');
+              isTransitioning = false;
+            });
+          });
+        }, prevEl && prevEl !== nextEl ? 320 : 0);
+      }
+
+      // Screen 1 tap anywhere on the block, label, or canvas section to enter Screen 2
+      document.getElementById('screen-1').addEventListener('click', () => {
+        if (state.screen === 1) {
+          showScreen(2);
+        }
+      });
+
+      /* =======================================================================
+         7. SCREEN 2: INTERACTIVE BOOKING PORTAL RENDERERS
+         ======================================================================= */
+      const dateRowsEl = document.getElementById('date-rows');
+      const dateReadoutEl = document.getElementById('date-readout');
+      const backupCheckboxEl = document.getElementById('backup-checkbox');
+      const activityListEl = document.getElementById('activity-list');
+      const timeslotListEl = document.getElementById('timeslot-list');
+      const termsListEl = document.getElementById('terms-list');
+      const submitBtn = document.getElementById('submit-btn');
+      const formErrorEl = document.getElementById('form-error');
+
+      function clearError() {
+        formErrorEl.textContent = '';
+        formErrorEl.classList.remove('is-visible');
+      }
+
+      // Render strictly 36-char aligned ASCII date selector rows
+      function renderDates() {
+        dateRowsEl.innerHTML = '';
+        DATES.forEach((d) => {
+          const isSelected = !state.backupLater && state.selectedDate === d.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `date-row-btn${isSelected ? ' is-selected' : ''}`;
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', String(isSelected));
+
+          // Exact 34 inner characters + 2 border chars = 36 characters total
+          if (isSelected) {
+            // "  > Fri [01] Jan 2027   SELECTED  " -> 4+3+1+4+1+8+13 = 34 chars
+            btn.innerHTML =
+              `<span class="c-border">│</span>` +
+              `  <span class="c-accent">&gt;</span> ${d.dow} <span class="day-bracket">[${d.day}]</span> Jan 2027   <span class="sel-tag">SELECTED</span>  ` +
+              `<span class="c-border">│</span>`;
+          } else {
+            // "    Fri  01  Jan 2027             " -> 4+3+2+2+2+8+13 = 34 chars
+            btn.innerHTML =
+              `<span class="c-border">│</span>` +
+              `    ${d.dow}  ${d.day}  Jan 2027             ` +
+              `<span class="c-border">│</span>`;
+          }
+
+          btn.addEventListener('click', () => {
+            state.selectedDate = d.id;
+            state.backupLater = false;
+            clearError();
+            renderDates();
+            saveState();
+          });
+
+          dateRowsEl.appendChild(btn);
+        });
+
+        // Update backup checkbox & live readout
+        backupCheckboxEl.classList.toggle('is-checked', state.backupLater);
+        backupCheckboxEl.setAttribute('aria-checked', String(state.backupLater));
+        backupCheckboxEl.querySelector('.marker').textContent = state.backupLater ? '[✓]' : '[ ]';
+
+        if (state.backupLater) {
+          dateReadoutEl.textContent = '> Selected: Backup (post-NYE recovery)';
+        } else if (state.selectedDate) {
+          const found = DATES.find(d => d.id === state.selectedDate);
+          dateReadoutEl.textContent = `> Selected: ${found.full}`;
+        } else {
+          dateReadoutEl.textContent = '> Selected: none yet';
+        }
+      }
+
+      backupCheckboxEl.addEventListener('click', () => {
+        state.backupLater = !state.backupLater;
+        if (state.backupLater) {
+          state.selectedDate = null;
+        }
+        clearError();
+        renderDates();
+        saveState();
+      });
+
+      function renderActivities() {
+        activityListEl.innerHTML = '';
+        ACTIVITIES.forEach((act) => {
+          const checked = state.activities.includes(act.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `ascii-option${checked ? ' is-checked' : ''}`;
+          btn.setAttribute('role', 'checkbox');
+          btn.setAttribute('aria-checked', String(checked));
+          btn.innerHTML =
+            `<span class="marker">${checked ? '[✓]' : '[ ]'}</span>` +
+            `<span class="opt-label">${act.label}</span>`;
+
+          btn.addEventListener('click', () => {
+            if (checked) {
+              state.activities = state.activities.filter(id => id !== act.id);
+            } else {
+              state.activities.push(act.id);
+            }
+            renderActivities();
+            saveState();
+          });
+
+          activityListEl.appendChild(btn);
+        });
+      }
+
+      function renderTimeSlots() {
+        timeslotListEl.innerHTML = '';
+        TIME_SLOTS.forEach((slot) => {
+          const selected = state.timeSlot === slot;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `ascii-option${selected ? ' is-checked' : ''}`;
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', String(selected));
+          btn.innerHTML =
+            `<span class="marker">${selected ? '(•)' : '( )'}</span>` +
+            `<span class="opt-label">${slot}</span>`;
+
+          btn.addEventListener('click', () => {
+            state.timeSlot = slot;
+            renderTimeSlots();
+            saveState();
+          });
+
+          timeslotListEl.appendChild(btn);
+        });
+      }
+
+      function renderTerms() {
+        termsListEl.innerHTML = '';
+        TERMS.forEach((term) => {
+          const checked = Boolean(state.terms[term.id]);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `ascii-option${checked ? ' is-checked' : ''}`;
+          btn.setAttribute('role', 'checkbox');
+          btn.setAttribute('aria-checked', String(checked));
+          btn.innerHTML =
+            `<span class="marker">${checked ? '[✓]' : '[ ]'}</span>` +
+            `<span class="opt-label">${term.label}</span>`;
+
+          btn.addEventListener('click', () => {
+            state.terms[term.id] = !checked;
+            clearError();
+            renderTerms();
+            saveState();
+          });
+
+          termsListEl.appendChild(btn);
+        });
+      }
+
+      function generateBookingId() {
+        // Deterministic-feeling 3-digit code anchored to date + random salt persisted once
+        const num = Math.floor(100 + Math.random() * 899);
+        return `PKO-${num}-MAN`;
+      }
+
+      function triggerShake(el) {
+        el.classList.remove('is-shaking');
+        void el.offsetWidth; // force reflow to replay animation
+        el.classList.add('is-shaking');
+      }
+
+      submitBtn.addEventListener('click', () => {
+        const hasDate = Boolean(state.selectedDate) || state.backupLater;
+        const allTermsAccepted = TERMS.every(t => Boolean(state.terms[t.id]));
+
+        if (!hasDate || !allTermsAccepted) {
+          let msg = 'err: pick a date and tick the boxes';
+          if (!hasDate && allTermsAccepted) {
+            msg = 'err: pick a date (or the backup)';
+          } else if (hasDate && !allTermsAccepted) {
+            msg = 'err: tick all the boxes first';
+          }
+          formErrorEl.textContent = msg;
+          formErrorEl.classList.add('is-visible');
+          triggerShake(submitBtn);
+          return;
+        }
+
+        clearError();
+        if (!state.bookingId) {
+          state.bookingId = generateBookingId();
+        }
+        saveState();
+        showScreen(3);
+      });
+
+      /* =======================================================================
+         8. SCREEN 3: 36-CHAR ALIGNED ASCII CONFIRMATION TICKET
+         ======================================================================= */
+      const ticketEl = document.getElementById('ascii-ticket');
+      const copyBtn = document.getElementById('copy-btn');
+      const editBtn = document.getElementById('edit-btn');
+      const INNER_W = 34; // 1 left border + 34 inner + 1 right border = 36 chars
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function padRight(str, len) {
+        if (str.length >= len) return str.slice(0, len);
+        return str + ' '.repeat(len - str.length);
+      }
+
+      function centerText(str, len) {
+        if (str.length >= len) return str.slice(0, len);
+        const left = Math.floor((len - str.length) / 2);
+        const right = len - str.length - left;
+        return ' '.repeat(left) + str + ' '.repeat(right);
+      }
+
+      // Word-wrap text into lines of maxWidth characters
+      function wrapText(text, maxWidth) {
+        const words = text.split(' ');
+        const lines = [];
+        let current = '';
+        for (const word of words) {
+          if (!current) {
+            current = word;
+          } else if (current.length + 1 + word.length <= maxWidth) {
+            current += ' ' + word;
+          } else {
+            lines.push(current);
+            current = word;
+          }
+        }
+        if (current) lines.push(current);
+        return lines;
+      }
+
+      // Builds both colorized HTML and exact plain-text copy receipt
+      function buildTicketData() {
+        const dateObj = DATES.find(d => d.id === state.selectedDate);
+        const dateStr = state.backupLater
+          ? 'TBD // post-NYE recovery'
+          : (dateObj ? dateObj.full : 'TBD // post-NYE recovery');
+        const refId = state.bookingId || 'PKO-842-MAN';
+        const isPizza = state.theme === 'pizza';
+        const statusStr = isPizza ? 'BOOKED (despite the pizza)' : 'BOOKED <3';
+
+        const selectedActs = ACTIVITIES.filter(a => state.activities.includes(a.id));
+
+        const htmlLines = [];
+        const plainLines = [];
+
+        const pushRaw = (plain, html) => {
+          plainLines.push(plain);
+          htmlLines.push(html);
+        };
+
+        const borderTop  = `┌${'─'.repeat(INNER_W)}┐`;
+        const borderMid  = `├${'┄'.repeat(INNER_W)}┤`;
+        const borderBot  = `└${'─'.repeat(INNER_W)}┘`;
+
+        const boxRow = (innerPlain, innerHtml) => {
+          pushRaw(
+            `│${innerPlain}│`,
+            `<span class="c-border">│</span>${innerHtml}<span class="c-border">│</span>`
+          );
+        };
+
+        const kvRow = (label, value, valClass = 'c-display') => {
+          // Format: " LABEL : VALUE" padded to 34 chars
+          const prefix = ` ${padRight(label, 5)} : `; // 9 chars
+          const valClean = padRight(value, INNER_W - prefix.length); // 25 chars
+          boxRow(
+            prefix + valClean,
+            `<span class="c-muted">${escapeHtml(prefix)}</span><span class="${valClass}">${escapeHtml(valClean)}</span>`
+          );
+        };
+
+        // Top Border & Header
+        pushRaw(borderTop, `<span class="c-border">${borderTop}</span>`);
+        const titlePlain = centerText('BOARDING PASS // DATE NIGHT', INNER_W);
+        boxRow(titlePlain, `<span class="c-primary">${escapeHtml(titlePlain)}</span>`);
+        pushRaw(borderMid, `<span class="c-border">${borderMid}</span>`);
+
+        // Reservation Metadata
+        kvRow('REF',   refId, 'c-accent');
+        kvRow('DATE',  dateStr, 'c-display');
+        kvRow('TIME',  state.timeSlot, 'c-display');
+        kvRow('ROUTE', 'KEF -> MAN // REUNION', 'c-primary');
+
+        // Perforated Tear Line
+        pushRaw(borderMid, `<span class="c-border">${borderMid}</span>`);
+
+        // Activities Section
+        const agHead = padRight(' AGENDA:', INNER_W);
+        boxRow(agHead, `<span class="c-muted">${escapeHtml(agHead)}</span>`);
+
+        if (selectedActs.length === 0) {
+          const fallback = padRight('  • Surprise itinerary (trust me)', INNER_W);
+          boxRow(
+            fallback,
+            `  <span class="c-accent">•</span><span class="c-display">${escapeHtml(fallback.slice(3))}</span>`
+          );
+        } else {
+          selectedActs.forEach((act) => {
+            const wrapped = wrapText(act.label, INNER_W - 5); // 29 chars max per wrapped line
+            wrapped.forEach((line, i) => {
+              if (i === 0) {
+                const padded = padRight(line, INNER_W - 4);
+                boxRow(
+                  `  • ${padded}`,
+                  `  <span class="c-accent">•</span> <span class="c-display">${escapeHtml(padded)}</span>`
+                );
+              } else {
+                const padded = padRight(line, INNER_W - 4);
+                boxRow(
+                  `    ${padded}`,
+                  `    <span class="c-display">${escapeHtml(padded)}</span>`
+                );
+              }
+            });
+          });
+        }
+
+        // Perforated Tear Line before Stub
+        pushRaw(borderMid, `<span class="c-border">${borderMid}</span>`);
+
+        // Status Stamp
+        const stampPlain = centerText(statusStr, INNER_W);
+        boxRow(
+          stampPlain,
+          `<span class="${isPizza ? 'c-accent' : 'c-primary'}">${escapeHtml(stampPlain)}</span>`
+        );
+
+        // Blank spacer line
+        boxRow(' '.repeat(INNER_W), ' '.repeat(INNER_W));
+
+        // Centered Multi-Tone Tiny ASCII Art in Bottom Stub
+        if (!isPizza) {
+          // Multi-tone ASCII Heart (exact 34 chars per line)
+          boxRow(
+            '           ,d88b.d88b,            ',
+            '           <span class="c-crimson">,d</span><span class="c-accent">88</span><span class="c-crimson">b.d</span><span class="c-accent">88</span><span class="c-crimson">b,</span>            '
+          );
+          boxRow(
+            '           88888888888            ',
+            '           <span class="c-crimson">8</span><span class="c-accent">88</span><span class="c-primary">88888</span><span class="c-accent">88</span><span class="c-crimson">8</span>            '
+          );
+          boxRow(
+            '           `Y8888888Y\'            ',
+            '           <span class="c-crimson">`Y</span><span class="c-accent">88</span><span class="c-primary">888</span><span class="c-accent">88</span><span class="c-crimson">Y\'</span>            '
+          );
+          boxRow(
+            '             `Y888Y\'              ',
+            '             <span class="c-crimson">`Y</span><span class="c-accent">8</span><span class="c-primary">8</span><span class="c-accent">8</span><span class="c-crimson">Y\'</span>              '
+          );
+          boxRow(
+            '               `Y\'                ',
+            '               <span class="c-crimson">`Y\'</span>                '
+          );
+        } else {
+          // Multi-tone ASCII Pizza Slice (exact 34 chars per line)
+          boxRow(
+            '           ___________            ',
+            '           <span class="c-accent">___________</span>            '
+          );
+          boxRow(
+            '           \\  o   o  /            ',
+            '           <span class="c-primary">\\  </span><span class="c-crimson">o</span><span class="c-primary">   </span><span class="c-crimson">o</span><span class="c-primary">  /</span>            '
+          );
+          boxRow(
+            '            \\   o   /             ',
+            '            <span class="c-primary">\\   </span><span class="c-crimson">o</span><span class="c-primary">   /</span>             '
+          );
+          boxRow(
+            '             \\ o   /              ',
+            '             <span class="c-primary">\\ </span><span class="c-crimson">o</span><span class="c-primary">   /</span>              '
+          );
+          boxRow(
+            '              \\   /               ',
+            '              <span class="c-primary">\\   /</span>               '
+          );
+          boxRow(
+            '               \\v/                ',
+            '               <span class="c-primary">\\v/</span>                '
+          );
+        }
+
+        // Blank spacer + Mini Barcode
+        boxRow(' '.repeat(INNER_W), ' '.repeat(INNER_W));
+        const barcode = '   ||| || | |||| || | ||| || ||   '; // 34 chars
+        boxRow(barcode, `<span class="c-dim">${barcode}</span>`);
+
+        pushRaw(borderBot, `<span class="c-border">${borderBot}</span>`);
+
+        return {
+          html: htmlLines.join('\n'),
+          plain: plainLines.join('\n')
+        };
+      }
+
+      let latestPlainReceipt = '';
+
+      function renderTicket() {
+        const { html, plain } = buildTicketData();
+        ticketEl.innerHTML = html;
+        latestPlainReceipt = plain;
+      }
+
+      let copyTimeout = null;
+
+      async function copyTextToClipboard(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        // Fallback for non-HTTPS or older mobile browsers
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        area.style.pointerEvents = 'none';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        document.execCommand('copy');
+        document.body.removeChild(area);
+      }
+
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await copyTextToClipboard(latestPlainReceipt);
+          copyBtn.textContent = '[ COPIED ✓ ]';
+          copyBtn.classList.add('is-copied');
+          clearTimeout(copyTimeout);
+          copyTimeout = setTimeout(() => {
+            copyBtn.textContent = '[ COPY SUMMARY ]';
+            copyBtn.classList.remove('is-copied');
+          }, 2000);
+        } catch {
+          copyBtn.textContent = '[ COPY FAILED ]';
+          setTimeout(() => {
+            copyBtn.textContent = '[ COPY SUMMARY ]';
+          }, 2000);
+        }
+      });
+
+      editBtn.addEventListener('click', () => {
+        showScreen(2);
+      });
+
+      /* =======================================================================
+         9. BOOTSTRAP & RESIZE HANDLERS
+         ======================================================================= */
+      function init() {
+        applyTheme();
+        renderDates();
+        renderActivities();
+        renderTimeSlots();
+        renderTerms();
+        if (state.screen === 3) {
+          renderTicket();
+        }
+        showScreen(state.screen, true);
+
+        initAmbientParticles();
+        resizeHeartCanvas();
+
+        requestAnimationFrame(drawAmbient);
+        requestAnimationFrame(drawHeartBlock);
+      }
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          initAmbientParticles();
+          resizeHeartCanvas();
+        }, 120);
+      });
+
+      init();
+    })();
+  </script>
+</body>
+</html>
