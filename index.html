@@ -314,6 +314,38 @@
       animation: breathe 3.4s ease-in-out infinite;
     }
 
+    .reveal-header,
+    .reveal-foot {
+      animation: rise 1.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      transition: opacity 400ms ease;
+    }
+
+    .reveal-foot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      animation-delay: 0.7s;
+    }
+
+    .reveal-hint {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    #screen-1.is-opening .reveal-header,
+    #screen-1.is-opening .reveal-foot {
+      opacity: 0;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     @keyframes breathe {
       0%, 100% { opacity: 0.42; }
       50% { opacity: 0.95; }
@@ -558,6 +590,52 @@
       gap: 4px;
     }
 
+    .slot-hint {
+      color: var(--muted);
+      margin-left: 1ch;
+    }
+
+    .ascii-option.is-checked .slot-hint {
+      color: var(--text);
+      text-shadow: none;
+    }
+
+    .custom-time {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      padding: 6px 4px 2px calc(4ch + 4px);
+      color: var(--muted);
+    }
+
+    .custom-time[hidden] {
+      display: none;
+    }
+
+    .custom-time label {
+      display: flex;
+      align-items: center;
+      gap: 1ch;
+    }
+
+    .custom-time input {
+      font-family: var(--font-mono);
+      font-size: max(16px, var(--ascii-size)); /* 16px+ stops iPhones zooming in */
+      color: var(--display);
+      background: rgba(255, 77, 125, 0.06);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      border-radius: 0;
+      color-scheme: dark;
+      min-width: 7.5em;
+    }
+
+    .custom-time input:focus {
+      outline: 1px dashed var(--primary);
+      outline-offset: 2px;
+      border-color: var(--accent);
+    }
+
     /* CTA & Inline Validation Error */
     .cta-area {
       width: 36ch;
@@ -718,6 +796,8 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+      .reveal-header,
+      .reveal-foot,
       .reveal-prompt,
       .music-btn.is-playing,
       .pizza-warning {
@@ -774,7 +854,10 @@
         </button>
       </div>
 
-      <button type="button" id="open-prompt-btn" class="reveal-prompt">Tap to open</button>
+      <div class="reveal-foot">
+        <button type="button" id="open-prompt-btn" class="reveal-prompt">Tap the heart</button>
+        <p class="reveal-hint">&#x266A;&#xFE0E; sound on</p>
+      </div>
     </section>
 
     <!-- =======================================================================
@@ -815,6 +898,16 @@
           <div class="backup-wrap">
             <button
               type="button"
+              id="halfweek-checkbox"
+              class="ascii-option"
+              role="checkbox"
+              aria-checked="false"
+            >
+              <span class="marker">[ ]</span>
+              <span class="opt-label">Spend like half the week with me</span>
+            </button>
+            <button
+              type="button"
               id="backup-checkbox"
               class="ascii-option"
               role="checkbox"
@@ -836,6 +929,10 @@
         <div class="form-section" role="radiogroup" aria-label="Select time slot">
           <div class="section-divider">── <span class="sec-title">03. TIME SLOT</span> ───────────────────</div>
           <div id="timeslot-list" class="radio-group"></div>
+          <div id="custom-time" class="custom-time" hidden>
+            <label>from <input type="time" id="custom-start" step="900" /></label>
+            <label>to <input type="time" id="custom-end" step="900" /></label>
+          </div>
         </div>
 
         <!-- 04. Mandatory Terms & Conditions -->
@@ -859,7 +956,7 @@
       <div class="ticket-shell">
         <header class="ticket-header">
           <h2 class="serif-title">It's a date, <span class="serif-accent">pretty</span></h2>
-          <p class="ticket-sub">screenshot this and send it over</p>
+          <p class="ticket-sub">tap share and send it over</p>
         </header>
 
         <!-- Revealed if she booked while on Neon Pizza theme -->
@@ -871,7 +968,9 @@
         <pre id="ascii-ticket" aria-label="Booking confirmation boarding pass"></pre>
 
         <div class="ticket-actions">
-          <button type="button" id="copy-btn" class="action-btn primary-action">[ COPY SUMMARY ]</button>
+          <button type="button" id="share-btn" class="action-btn primary-action">[ SHARE PASS ]</button>
+          <button type="button" id="cal-btn" class="action-btn">[ ADD TO CALENDAR ]</button>
+          <button type="button" id="copy-btn" class="action-btn">[ COPY SUMMARY ]</button>
           <button type="button" id="edit-btn" class="action-btn">[ EDIT BOOKING ]</button>
         </div>
       </div>
@@ -899,6 +998,7 @@
       ];
 
       const ACTIVITIES = [
+        { id: 'makeout', label: 'MANDATORY: we make out', locked: true },
         { id: 'stardew', label: 'Stardew Valley co-op' },
         { id: 'prague',  label: 'Prague Accom War Room & Planning' },
         { id: 'iceland', label: 'Iceland debrief & going through all the photos' },
@@ -908,6 +1008,13 @@
       ];
 
       const TIME_SLOTS = ['Evening', 'Post-nap', 'Late night'];
+      const SLOT_TIMES = {
+        'Evening': ['18:00', '22:00'],
+        'Post-nap': ['16:00', '20:00'],
+        'Late night': ['21:00', '01:00']
+      };
+      const CUSTOM_SLOT = 'Custom';
+      const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 
       const TERMS = [
         { id: 'no_pizza', label: 'I won\'t put the chat on pizza theme again' },
@@ -919,8 +1026,11 @@
         theme: 'hearts',
         selectedDate: null,
         backupLater: false,
-        activities: ['stardew', 'dinner'],
+        halfWeek: false,
+        activities: ['makeout', 'stardew', 'dinner'],
         timeSlot: 'Evening',
+        customStart: '',
+        customEnd: '',
         terms: {
           no_pizza: false,
           kiss: false
@@ -938,10 +1048,13 @@
             theme: parsed.theme === 'pizza' ? 'pizza' : 'hearts',
             selectedDate: DATES.some(d => d.id === parsed.selectedDate) ? parsed.selectedDate : null,
             backupLater: Boolean(parsed.backupLater),
+            halfWeek: Boolean(parsed.halfWeek) && !parsed.backupLater,
             activities: Array.isArray(parsed.activities)
               ? parsed.activities.filter(id => ACTIVITIES.some(a => a.id === id))
               : [...DEFAULT_STATE.activities],
-            timeSlot: TIME_SLOTS.includes(parsed.timeSlot) ? parsed.timeSlot : 'Evening',
+            timeSlot: TIME_SLOTS.includes(parsed.timeSlot) || parsed.timeSlot === CUSTOM_SLOT ? parsed.timeSlot : 'Evening',
+            customStart: isTime(parsed.customStart) ? parsed.customStart : '',
+            customEnd: isTime(parsed.customEnd) ? parsed.customEnd : '',
             terms: {
               no_pizza: Boolean(parsed.terms && parsed.terms.no_pizza),
               kiss: Boolean(parsed.terms && parsed.terms.kiss)
@@ -956,6 +1069,11 @@
       }
 
       const state = loadState();
+
+      // Locked agenda items are always ticked, even in older saved bookings
+      ACTIVITIES.filter(a => a.locked).forEach((a) => {
+        if (!state.activities.includes(a.id)) state.activities.unshift(a.id);
+      });
 
       function saveState() {
         try {
@@ -1173,6 +1291,17 @@
         return `rgb(${Math.round(lerp(c1[0], c2[0], clamped))},${Math.round(lerp(c1[1], c2[1], clamped))},${Math.round(lerp(c1[2], c2[2], clamped))})`;
       }
 
+      const reduceMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const OPEN_MS = 800;
+      let openStart = 0; // set when she taps the heart; drives the burst
+
+      // Lub-dub heartbeat: two quick bumps, then a rest
+      function heartbeat(t) {
+        const ph = t % 1.3;
+        const bump = (c, w) => Math.exp(-Math.pow((ph - c) / w, 2));
+        return bump(0.1, 0.055) + 0.6 * bump(0.32, 0.065);
+      }
+
       function drawHeartBlock(now) {
         // Only draw when Screen 1 is visible to save mobile battery
         if (state.screen === 1) {
@@ -1182,20 +1311,26 @@
           const colDeep = isPizza ? [255, 42, 109]  : [217, 38, 82];   // #d92652
           const colMid  = isPizza ? [255, 94, 26]   : [255, 107, 147]; // #ff6b93
           const colSoft = isPizza ? [255, 230, 0]   : [255, 194, 209]; // #ffc2d1
-          const colOut  = isPizza ? 'rgba(96, 76, 56, 0.85)' : '#4a3f44';
+          const colOut  = isPizza ? 'rgb(150, 110, 70)' : 'rgb(120, 92, 104)';
 
           const t = now * 0.001;
-          // Gentle living heartbeat pulse
-          const pulse = 1 + 0.032 * Math.sin(t * 2.0) + 0.014 * Math.sin(t * 4.0);
+          const beat = reduceMotion ? 0 : heartbeat(t);
+          const pulse = 1 + 0.05 * beat;
 
-          // Soft ambient core bloom behind heart text
+          // 0 -> 1 over the burst after a tap
+          const open = openStart ? Math.min(1, Math.max(0, (now - openStart) / OPEN_MS)) : 0;
+          const burst = 1 - Math.pow(1 - open, 3);
+          const fade = 1 - open;
+
+          // Soft bloom behind the heart that swells on each beat
           const grad = hCtx.createRadialGradient(
             hCssW * 0.5, hCssH * 0.49, 4,
-            hCssW * 0.5, hCssH * 0.49, hCssW * 0.34
+            hCssW * 0.5, hCssH * 0.49, hCssW * (0.34 + 0.04 * beat)
           );
-          grad.addColorStop(0, isPizza ? 'rgba(255, 94, 26, 0.20)' : 'rgba(217, 38, 82, 0.22)');
-          grad.addColorStop(0.65, isPizza ? 'rgba(255, 42, 109, 0.05)' : 'rgba(217, 38, 82, 0.05)');
+          grad.addColorStop(0, isPizza ? 'rgba(255, 94, 26, 0.24)' : 'rgba(217, 38, 82, 0.26)');
+          grad.addColorStop(0.65, isPizza ? 'rgba(255, 42, 109, 0.06)' : 'rgba(217, 38, 82, 0.06)');
           grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          hCtx.globalAlpha = Math.min(1, 0.75 + 0.5 * beat) * fade;
           hCtx.fillStyle = grad;
           hCtx.fillRect(0, 0, hCssW, hCssH);
 
@@ -1203,6 +1338,8 @@
           const cellH = hCssH / HEART_ROWS;
           const fontSize = Math.max(5.5, cellW * 1.48);
           const aspect = hCssW / hCssH;
+          const cx = hCssW * 0.5;
+          const cy = hCssH * 0.5;
 
           hCtx.font = `400 ${fontSize.toFixed(2)}px "JetBrains Mono", "SF Mono", "Courier New", monospace`;
           hCtx.textAlign = 'center';
@@ -1225,21 +1362,40 @@
               const a = sx * sx + sy * sy - 1;
               const eq = (a * a * a) - (sx * sx * sy * sy * sy);
 
+              let alpha;
               if (eq <= 0) {
                 const depth = Math.min(1, Math.pow(-eq, 0.33));
                 const wave = 0.5 + 0.5 * Math.sin(t * 1.85 - sx * 1.6 + sy * 1.3);
-                const blend = Math.min(1, Math.max(0, depth * 0.72 + wave * 0.34));
-
+                const blend = Math.min(1, Math.max(0, depth * 0.72 + wave * 0.34 + beat * 0.16));
                 hCtx.fillStyle = blend < 0.52
                   ? mixRGB(colDeep, colMid, blend / 0.52)
                   : mixRGB(colMid, colSoft, (blend - 0.52) / 0.48);
-                hCtx.fillText(ch, px, py);
+                alpha = fade;
               } else {
+                // Text outside the heart dissolves into the dark instead of filling a box
+                const edge = 1 - Math.cbrt(eq) / 0.85;
+                if (edge <= 0) continue;
                 hCtx.fillStyle = colOut;
-                hCtx.fillText(ch, px, py);
+                alpha = edge * 0.5 * fade * fade;
               }
+
+              let x = px;
+              let y = py;
+              if (open > 0) {
+                // Each character flies outward at its own speed, drifting up a little
+                const jitter = 0.55 + ((r * 31 + c * 17) % 13) / 13;
+                x = px + (px - cx) * burst * 1.1 * jitter;
+                y = py + (py - cy) * burst * 1.1 * jitter - burst * 14;
+                // Fade out near the canvas edges so the burst never shows a hard box
+                const margin = Math.min(x, hCssW - x, y, hCssH - y);
+                alpha *= Math.max(0, Math.min(1, margin / 36));
+              }
+
+              hCtx.globalAlpha = alpha;
+              hCtx.fillText(ch, x, y);
             }
           }
+          hCtx.globalAlpha = 1;
         }
         requestAnimationFrame(drawHeartBlock);
       }
@@ -1260,11 +1416,13 @@
         })
         .then((b) => {
           songURL = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }));
-          song.src = songURL;
-          song.load();
+          if (!song.src) {
+            song.src = songURL;
+            song.load();
+          }
         })
         .catch(() => {
-          song.src = SONG;
+          if (!song.src) song.src = SONG;
         });
 
       function setPlaying(playing) {
@@ -1345,11 +1503,19 @@
         }, prevEl && prevEl !== nextEl ? 320 : 0);
       }
 
-      // Screen 1 tap anywhere on the block, label, or canvas section to enter Screen 2
+      // Screen 1: tapping the heart (or anywhere on it) starts the song, bursts the heart, then opens the portal
+      let opening = false;
       document.getElementById('screen-1').addEventListener('click', () => {
-        if (state.screen === 1) {
+        if (state.screen !== 1 || opening) return;
+        opening = true;
+        if (song.paused) toggleSong(); // must run inside the tap so phones allow playback
+        if (reduceMotion) {
           showScreen(2);
+          return;
         }
+        openStart = performance.now();
+        document.getElementById('screen-1').classList.add('is-opening');
+        setTimeout(() => showScreen(2), OPEN_MS - 180);
       });
 
       /* =======================================================================
@@ -1358,6 +1524,7 @@
       const dateRowsEl = document.getElementById('date-rows');
       const dateReadoutEl = document.getElementById('date-readout');
       const backupCheckboxEl = document.getElementById('backup-checkbox');
+      const halfWeekCheckboxEl = document.getElementById('halfweek-checkbox');
       const activityListEl = document.getElementById('activity-list');
       const timeslotListEl = document.getElementById('timeslot-list');
       const termsListEl = document.getElementById('terms-list');
@@ -1373,7 +1540,7 @@
       function renderDates() {
         dateRowsEl.innerHTML = '';
         DATES.forEach((d) => {
-          const isSelected = !state.backupLater && state.selectedDate === d.id;
+          const isSelected = !state.backupLater && !state.halfWeek && state.selectedDate === d.id;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `date-row-btn${isSelected ? ' is-selected' : ''}`;
@@ -1398,6 +1565,7 @@
           btn.addEventListener('click', () => {
             state.selectedDate = d.id;
             state.backupLater = false;
+            state.halfWeek = false;
             clearError();
             renderDates();
             saveState();
@@ -1406,12 +1574,16 @@
           dateRowsEl.appendChild(btn);
         });
 
-        // Update backup checkbox & live readout
-        backupCheckboxEl.classList.toggle('is-checked', state.backupLater);
-        backupCheckboxEl.setAttribute('aria-checked', String(state.backupLater));
-        backupCheckboxEl.querySelector('.marker').textContent = state.backupLater ? '[✓]' : '[ ]';
+        // Update half-week & backup checkboxes and the live readout
+        [[halfWeekCheckboxEl, state.halfWeek], [backupCheckboxEl, state.backupLater]].forEach(([el, on]) => {
+          el.classList.toggle('is-checked', on);
+          el.setAttribute('aria-checked', String(on));
+          el.querySelector('.marker').textContent = on ? '[✓]' : '[ ]';
+        });
 
-        if (state.backupLater) {
+        if (state.halfWeek) {
+          dateReadoutEl.textContent = '> Selected: half the week with me';
+        } else if (state.backupLater) {
           dateReadoutEl.textContent = '> Selected: Backup (post-NYE recovery)';
         } else if (state.selectedDate) {
           const found = DATES.find(d => d.id === state.selectedDate);
@@ -1425,6 +1597,18 @@
         state.backupLater = !state.backupLater;
         if (state.backupLater) {
           state.selectedDate = null;
+          state.halfWeek = false;
+        }
+        clearError();
+        renderDates();
+        saveState();
+      });
+
+      halfWeekCheckboxEl.addEventListener('click', () => {
+        state.halfWeek = !state.halfWeek;
+        if (state.halfWeek) {
+          state.selectedDate = null;
+          state.backupLater = false;
         }
         clearError();
         renderDates();
@@ -1440,11 +1624,16 @@
           btn.className = `ascii-option${checked ? ' is-checked' : ''}`;
           btn.setAttribute('role', 'checkbox');
           btn.setAttribute('aria-checked', String(checked));
+          if (act.locked) btn.setAttribute('aria-disabled', 'true');
           btn.innerHTML =
             `<span class="marker">${checked ? '[✓]' : '[ ]'}</span>` +
             `<span class="opt-label">${act.label}</span>`;
 
           btn.addEventListener('click', () => {
+            if (act.locked) {
+              triggerShake(btn); // nice try
+              return;
+            }
             if (checked) {
               state.activities = state.activities.filter(id => id !== act.id);
             } else {
@@ -1458,27 +1647,64 @@
         });
       }
 
+      const customTimeEl = document.getElementById('custom-time');
+      const customStartEl = document.getElementById('custom-start');
+      const customEndEl = document.getElementById('custom-end');
+
       function renderTimeSlots() {
         timeslotListEl.innerHTML = '';
-        TIME_SLOTS.forEach((slot) => {
+        [...TIME_SLOTS, CUSTOM_SLOT].forEach((slot) => {
           const selected = state.timeSlot === slot;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `ascii-option${selected ? ' is-checked' : ''}`;
           btn.setAttribute('role', 'radio');
           btn.setAttribute('aria-checked', String(selected));
+          const label = slot === CUSTOM_SLOT
+            ? 'Custom time'
+            : `${slot}<span class="slot-hint">${SLOT_TIMES[slot][0]}-${SLOT_TIMES[slot][1]}</span>`;
           btn.innerHTML =
             `<span class="marker">${selected ? '(•)' : '( )'}</span>` +
-            `<span class="opt-label">${slot}</span>`;
+            `<span class="opt-label">${label}</span>`;
 
           btn.addEventListener('click', () => {
+            if (slot === CUSTOM_SLOT && state.timeSlot !== CUSTOM_SLOT && !state.customStart && !state.customEnd) {
+              // Start her off from whichever slot she had picked
+              const from = SLOT_TIMES[state.timeSlot] || SLOT_TIMES.Evening;
+              state.customStart = from[0];
+              state.customEnd = from[1];
+            }
             state.timeSlot = slot;
+            clearError();
             renderTimeSlots();
             saveState();
+            if (slot === CUSTOM_SLOT) customStartEl.focus({ preventScroll: true });
           });
 
           timeslotListEl.appendChild(btn);
         });
+
+        customTimeEl.hidden = state.timeSlot !== CUSTOM_SLOT;
+        customStartEl.value = state.customStart;
+        customEndEl.value = state.customEnd;
+      }
+
+      [[customStartEl, 'customStart'], [customEndEl, 'customEnd']].forEach(([el, key]) => {
+        const update = () => {
+          state[key] = isTime(el.value) ? el.value : '';
+          clearError();
+          saveState();
+        };
+        el.addEventListener('input', update);
+        el.addEventListener('change', update);
+      });
+
+      // The slot as times, or null if a custom time isn't filled in yet
+      function getSlotTimes() {
+        if (state.timeSlot === CUSTOM_SLOT) {
+          return state.customStart && state.customEnd ? [state.customStart, state.customEnd] : null;
+        }
+        return SLOT_TIMES[state.timeSlot] || SLOT_TIMES.Evening;
       }
 
       function renderTerms() {
@@ -1518,8 +1744,15 @@
       }
 
       submitBtn.addEventListener('click', () => {
-        const hasDate = Boolean(state.selectedDate) || state.backupLater;
+        const hasDate = Boolean(state.selectedDate) || state.backupLater || state.halfWeek;
         const allTermsAccepted = TERMS.every(t => Boolean(state.terms[t.id]));
+
+        if (hasDate && allTermsAccepted && !getSlotTimes()) {
+          formErrorEl.textContent = 'err: pick a start and end time';
+          formErrorEl.classList.add('is-visible');
+          triggerShake(submitBtn);
+          return;
+        }
 
         if (!hasDate || !allTermsAccepted) {
           let msg = 'err: pick a date and tick the boxes';
@@ -1548,6 +1781,8 @@
       const ticketEl = document.getElementById('ascii-ticket');
       const copyBtn = document.getElementById('copy-btn');
       const editBtn = document.getElementById('edit-btn');
+      const calBtn = document.getElementById('cal-btn');
+      const shareBtn = document.getElementById('share-btn');
       const INNER_W = 34; // 1 left border + 34 inner + 1 right border = 36 chars
 
       function escapeHtml(str) {
@@ -1591,7 +1826,9 @@
       // Builds both colorized HTML and exact plain-text copy receipt
       function buildTicketData() {
         const dateObj = DATES.find(d => d.id === state.selectedDate);
-        const dateStr = state.backupLater
+        const dateStr = state.halfWeek
+          ? 'Half the week (1-7 Jan)'
+          : state.backupLater
           ? 'TBD // post-NYE recovery'
           : (dateObj ? dateObj.full : 'TBD // post-NYE recovery');
         const refId = state.bookingId || 'PKO-842-MAN';
@@ -1638,7 +1875,10 @@
         // Reservation Metadata
         kvRow('REF',   refId, 'c-accent');
         kvRow('DATE',  dateStr, 'c-display');
-        kvRow('TIME',  state.timeSlot, 'c-display');
+        const slotTimes = getSlotTimes();
+        kvRow('TIME', state.timeSlot === CUSTOM_SLOT && slotTimes
+          ? `${slotTimes[0]}-${slotTimes[1]}`
+          : state.timeSlot, 'c-display');
         kvRow('ROUTE', 'KEF -> MAN // REUNION', 'c-primary');
 
         // Perforated Tear Line
@@ -1758,6 +1998,8 @@
         const { html, plain } = buildTicketData();
         ticketEl.innerHTML = html;
         latestPlainReceipt = plain;
+        calBtn.hidden = !getCalendarEvent(); // no fixed date for the backup option
+        prepareShareImage();
       }
 
       let copyTimeout = null;
@@ -1795,6 +2037,284 @@
           setTimeout(() => {
             copyBtn.textContent = '[ COPY SUMMARY ]';
           }, 2000);
+        }
+      });
+
+      /* =======================================================================
+         8b. ADD TO CALENDAR (.ics on iPhone and desktop, Google Calendar on Android)
+         ======================================================================= */
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const ymd = (d) => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}`;
+      const utcStamp = (d) => `${ymd(d)}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}${pad2(d.getUTCSeconds())}Z`;
+
+      // UK is on GMT (UTC+0) in January, so these UTC times are the local times
+      function getCalendarEvent() {
+        const acts = ACTIVITIES.filter(a => state.activities.includes(a.id)).map(a => a.label);
+        const details =
+          (acts.length ? 'Agenda:\n' + acts.map(l => '- ' + l).join('\n') + '\n\n' : '') +
+          `Ref: ${state.bookingId || 'PKO-842-MAN'}`;
+
+        if (state.halfWeek) {
+          return {
+            allDay: true,
+            start: new Date(Date.UTC(2027, 0, 1)),
+            end: new Date(Date.UTC(2027, 0, 5)), // all-day end is exclusive, so this is 1-4 Jan
+            title: 'Half the week together',
+            details
+          };
+        }
+        if (state.backupLater || !state.selectedDate) return null;
+
+        const [y, m, d] = state.selectedDate.split('-').map(Number);
+        const [from, to] = getSlotTimes() || SLOT_TIMES.Evening;
+        const toMins = (hhmm) => {
+          const [h, mi] = hhmm.split(':').map(Number);
+          return h * 60 + mi;
+        };
+        const startMins = toMins(from);
+        let endMins = toMins(to);
+        if (endMins <= startMins) endMins += 24 * 60; // ends after midnight
+        return {
+          allDay: false,
+          start: new Date(Date.UTC(y, m - 1, d, 0, startMins)),
+          end: new Date(Date.UTC(y, m - 1, d, 0, endMins)),
+          title: 'Date night',
+          details
+        };
+      }
+
+      function icsEscape(text) {
+        return text
+          .replace(/\\/g, '\\\\')
+          .replace(/;/g, '\\;')
+          .replace(/,/g, '\\,')
+          .replace(/\n/g, '\\n');
+      }
+
+      // Calendar files want lines of 75 characters or fewer; longer ones continue after a space
+      function icsFold(line) {
+        const parts = [];
+        let rest = line;
+        while (rest.length > 74) {
+          parts.push(rest.slice(0, 74));
+          rest = rest.slice(74);
+        }
+        parts.push(rest);
+        return parts.join('\r\n ');
+      }
+
+      function buildIcs(ev) {
+        const when = ev.allDay
+          ? [`DTSTART;VALUE=DATE:${ymd(ev.start)}`, `DTEND;VALUE=DATE:${ymd(ev.end)}`]
+          : [`DTSTART:${utcStamp(ev.start)}`, `DTEND:${utcStamp(ev.end)}`];
+        return [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//maxpoko//Date Plan//EN',
+          'CALSCALE:GREGORIAN',
+          'METHOD:PUBLISH',
+          'BEGIN:VEVENT',
+          `UID:${state.bookingId || 'date-night'}@maxpoko.github.io`,
+          `DTSTAMP:${utcStamp(new Date())}`,
+          ...when,
+          `SUMMARY:${icsEscape(ev.title)}`,
+          `DESCRIPTION:${icsEscape(ev.details)}`,
+          'END:VEVENT',
+          'END:VCALENDAR'
+        ].map(icsFold).join('\r\n') + '\r\n';
+      }
+
+      function googleCalendarUrl(ev) {
+        const dates = ev.allDay
+          ? `${ymd(ev.start)}/${ymd(ev.end)}`
+          : `${utcStamp(ev.start)}/${utcStamp(ev.end)}`;
+        const q = new URLSearchParams({ action: 'TEMPLATE', text: ev.title, dates, details: ev.details });
+        return `https://calendar.google.com/calendar/render?${q.toString()}`;
+      }
+
+      calBtn.addEventListener('click', () => {
+        const ev = getCalendarEvent();
+        if (!ev) return;
+
+        if (/android/i.test(navigator.userAgent)) {
+          window.open(googleCalendarUrl(ev), '_blank', 'noopener');
+          return;
+        }
+
+        const blob = new Blob([buildIcs(ev)], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'date-night.ics';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      });
+
+      /* =======================================================================
+         8c. SHARE PASS (story-sized PNG through the phone's share sheet)
+         ======================================================================= */
+      let shareFile = null;
+      let shareToken = 0;
+
+      // Draw the on-screen ticket into a 1080x1920 picture, keeping its colours
+      async function renderTicketImage() {
+        if (document.fonts && document.fonts.ready) {
+          try { await document.fonts.ready; } catch { /* draw with fallback fonts */ }
+        }
+
+        // Collect each ticket line as runs of coloured text
+        const lines = [[]];
+        const walk = (node, color) => {
+          node.childNodes.forEach((child) => {
+            if (child.nodeType === Node.TEXT_NODE) {
+              child.textContent.split('\n').forEach((part, i) => {
+                if (i > 0) lines.push([]);
+                if (part) lines[lines.length - 1].push({ text: part, color });
+              });
+            } else if (child.nodeType === Node.ELEMENT_NODE) {
+              walk(child, getComputedStyle(child).color);
+            }
+          });
+        };
+        walk(ticketEl, getComputedStyle(ticketEl).color);
+
+        const W = 1080;
+        const H = 1920;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        const isPizza = state.theme === 'pizza';
+        const css = getComputedStyle(document.documentElement);
+        const display = css.getPropertyValue('--display').trim() || '#fff8fa';
+        const primary = css.getPropertyValue('--primary').trim() || '#ffb6c8';
+        const muted = css.getPropertyValue('--muted').trim() || '#5a4850';
+
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, W, H);
+        const glow = ctx.createRadialGradient(W / 2, H * 0.55, 20, W / 2, H * 0.55, W * 0.75);
+        glow.addColorStop(0, isPizza ? 'rgba(255, 94, 26, 0.2)' : 'rgba(217, 38, 82, 0.2)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        // Ticket sizing: 36 columns across about 900px
+        const probe = 100;
+        ctx.font = `400 ${probe}px "JetBrains Mono", "SF Mono", "Courier New", monospace`;
+        const ratio = ctx.measureText('M').width / probe;
+        const fontPx = Math.floor(900 / (36 * ratio));
+        const cw = fontPx * ratio;
+        const lineH = Math.round(fontPx * 1.2);
+        const ticketH = lines.length * lineH;
+        const titleH = 190;
+        const top = Math.round((H - (titleH + ticketH)) / 2);
+
+        // Title: "It's a date, pretty"
+        ctx.textBaseline = 'alphabetic';
+        ctx.textAlign = 'left';
+        ctx.shadowColor = isPizza ? 'rgba(255, 230, 0, 0.45)' : 'rgba(255, 182, 200, 0.45)';
+        ctx.shadowBlur = 34;
+        const fontA = '400 96px "Cormorant Garamond", Georgia, serif';
+        const fontB = 'italic 400 96px "Cormorant Garamond", Georgia, serif';
+        const partA = "It's a date, ";
+        const partB = 'pretty';
+        ctx.font = fontA;
+        const wA = ctx.measureText(partA).width;
+        ctx.font = fontB;
+        const wB = ctx.measureText(partB).width;
+        const tx = (W - wA - wB) / 2;
+        const ty = top + 96;
+        ctx.font = fontA;
+        ctx.fillStyle = display;
+        ctx.fillText(partA, tx, ty);
+        ctx.font = fontB;
+        ctx.fillStyle = primary;
+        ctx.fillText(partB, tx + wA, ty);
+
+        // Ticket, one character per column so the box always lines up
+        ctx.font = `400 ${fontPx}px "JetBrains Mono", "SF Mono", "Courier New", monospace`;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.shadowBlur = 10;
+        const left = (W - 36 * cw) / 2;
+        lines.forEach((runs, row) => {
+          const y = top + titleH + row * lineH + lineH / 2;
+          let col = 0;
+          runs.forEach((run) => {
+            ctx.fillStyle = run.color;
+            ctx.shadowColor = run.color;
+            for (const ch of run.text) {
+              if (ch !== ' ') ctx.fillText(ch, left + col * cw + cw / 2, y);
+              col++;
+            }
+          });
+        });
+
+        // Small sign-off under the ticket
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = muted;
+        ctx.font = `400 ${Math.round(fontPx * 0.8)}px "JetBrains Mono", "SF Mono", "Courier New", monospace`;
+        ctx.fillText('see you soon <3', W / 2, top + titleH + ticketH + lineH * 1.6);
+
+        return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      }
+
+      // Made ahead of time: phones only allow sharing straight after the tap
+      async function prepareShareImage() {
+        const token = ++shareToken;
+        shareFile = null;
+        try {
+          const blob = await renderTicketImage();
+          if (blob && token === shareToken) {
+            shareFile = new File([blob], 'boarding-pass.png', { type: 'image/png' });
+          }
+        } catch {
+          shareFile = null;
+        }
+      }
+
+      function downloadFile(file) {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+
+      function flashLabel(btn, label, original) {
+        btn.textContent = label;
+        setTimeout(() => { btn.textContent = original; }, 2000);
+      }
+
+      shareBtn.addEventListener('click', async () => {
+        const original = '[ SHARE PASS ]';
+        if (!shareFile) {
+          shareBtn.textContent = '[ ONE SEC... ]';
+          await prepareShareImage();
+          shareBtn.textContent = original;
+          if (!shareFile) {
+            flashLabel(shareBtn, '[ SHARE FAILED ]', original);
+            return;
+          }
+        }
+
+        if (navigator.canShare && navigator.canShare({ files: [shareFile] })) {
+          try {
+            await navigator.share({ files: [shareFile] });
+          } catch (err) {
+            if (err && err.name === 'AbortError') return; // she closed the share sheet
+            downloadFile(shareFile);
+            flashLabel(shareBtn, '[ SAVED IMAGE ]', original);
+          }
+        } else {
+          // No share sheet (most laptops): save the picture instead
+          downloadFile(shareFile);
+          flashLabel(shareBtn, '[ SAVED IMAGE ]', original);
         }
       });
 
