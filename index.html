@@ -915,7 +915,7 @@
     </svg>
   </button>
 
-  <!-- Pops up whenever the pizza theme is on -->
+  <!-- Pops up if she tries to book on the pizza theme -->
   <div id="pizza-error" class="pizza-error" role="alertdialog" aria-modal="true" aria-labelledby="pizza-error-msg" hidden>
     <div class="pizza-error-box">
       <p id="pizza-error-msg" class="pizza-error-msg">ERROR: ur in pizza theme what da hell</p>
@@ -1217,8 +1217,7 @@
         state.theme = state.theme === 'hearts' ? 'pizza' : 'hearts';
         applyTheme();
         saveState();
-        if (state.theme === 'pizza') showPizzaError();
-        else hidePizzaError();
+        if (state.theme !== 'pizza') hidePizzaError();
       });
 
       pizzaErrorOk.addEventListener('click', (e) => {
@@ -1861,6 +1860,13 @@
       }
 
       submitBtn.addEventListener('click', () => {
+        // No booking on the pizza theme
+        if (state.theme === 'pizza') {
+          triggerShake(submitBtn);
+          showPizzaError();
+          return;
+        }
+
         const hasDate = Boolean(state.selectedDate) || state.backupLater || state.halfWeek;
         const allTermsAccepted = TERMS.every(t => Boolean(state.terms[t.id]));
 
@@ -2452,7 +2458,6 @@
           renderTicket();
         }
         showScreen(state.screen, true);
-        if (state.theme === 'pizza') showPizzaError(); // still on pizza from last time
 
         initAmbientParticles();
         resizeHeartCanvas();
