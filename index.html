@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=JetBrains+Mono:wght@300;400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=VT323&family=JetBrains+Mono:wght@300;400;500&display=swap"
     rel="stylesheet"
   />
 
@@ -35,7 +35,7 @@
       --highlight-bg: rgba(255, 77, 125, 0.11);
       --error: #ff6b8b;
 
-      --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+      --font-serif: 'VT323', 'JetBrains Mono', 'Courier New', monospace;
       --font-mono: 'JetBrains Mono', 'SF Mono', 'Courier New', monospace;
 
       --safe-top: env(safe-area-inset-top, 0px);
@@ -256,11 +256,11 @@
     }
 
     .serif-italic {
-      font-style: italic;
+      font-style: normal;
     }
 
     .serif-accent {
-      font-style: italic;
+      font-style: normal;
       color: var(--primary);
       text-shadow: 0 0 16px var(--glow-accent);
     }
@@ -279,9 +279,8 @@
     }
 
     .reveal-header {
-      font-size: clamp(2rem, 8.5vw, 2.75rem);
-      font-style: italic;
-      font-weight: 300;
+      font-size: clamp(2.6rem, 12vw, 3.6rem);
+      font-weight: 400;
     }
 
     .reveal-center {
@@ -316,9 +315,8 @@
 
     .reveal-prompt {
       font-family: var(--font-serif);
-      font-style: italic;
-      font-weight: 300;
-      font-size: clamp(1.35rem, 5.4vw, 1.75rem);
+      font-weight: 400;
+      font-size: clamp(1.6rem, 7vw, 2.1rem);
       color: rgba(255, 240, 245, 0.86);
       text-shadow: 0 0 14px var(--glow-display);
       letter-spacing: 0.02em;
@@ -392,7 +390,7 @@
     }
 
     .portal-header h1 {
-      font-size: clamp(1.65rem, 6.8vw, 2.25rem);
+      font-size: clamp(2.1rem, 9vw, 2.9rem);
       font-weight: 400;
     }
 
@@ -743,7 +741,7 @@
     }
 
     .ticket-header h2 {
-      font-size: clamp(1.95rem, 7.6vw, 2.6rem);
+      font-size: clamp(2.4rem, 10vw, 3.2rem);
       font-weight: 400;
     }
 
@@ -2355,8 +2353,8 @@
         ctx.textAlign = 'left';
         ctx.shadowColor = isPizza ? 'rgba(255, 230, 0, 0.45)' : 'rgba(255, 182, 200, 0.45)';
         ctx.shadowBlur = 34;
-        const fontA = '400 96px "Cormorant Garamond", Georgia, serif';
-        const fontB = 'italic 400 96px "Cormorant Garamond", Georgia, serif';
+        const fontA = '400 112px "VT323", "Courier New", monospace';
+        const fontB = fontA;
         const partA = "It's a date, ";
         const partB = 'pretty';
         ctx.font = fontA;
