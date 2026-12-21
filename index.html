@@ -795,7 +795,81 @@
       box-shadow: 0 0 18px var(--glow-accent);
     }
 
+    /* Pizza theme error box */
+    .pizza-error {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+
+    .pizza-error[hidden] {
+      display: none;
+    }
+
+    .pizza-error-box {
+      width: 100%;
+      max-width: 340px;
+      padding: 20px 18px 16px;
+      font-family: var(--font-mono);
+      background: #0b0603;
+      border: 1px solid #ff2a6d;
+      outline: 1px dashed rgba(255, 94, 26, 0.6);
+      outline-offset: 4px;
+      box-shadow: 0 0 34px rgba(255, 42, 109, 0.45), inset 0 0 18px rgba(255, 94, 26, 0.12);
+      animation: errorPop 420ms cubic-bezier(0.22, 1, 0.36, 1), shakeX 380ms ease 180ms;
+    }
+
+    .pizza-error-msg {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #ffe600;
+      text-shadow: 0 0 12px rgba(255, 94, 26, 0.75);
+      text-align: center;
+      text-wrap: balance;
+    }
+
+    .pizza-error-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .pizza-error-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      padding: 9px 12px;
+      color: #fff3c4;
+      border: 1px solid #3d2412;
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    .pizza-error-btn.is-main {
+      color: #ffb6c8;
+      border-color: rgba(255, 182, 200, 0.45);
+      text-shadow: 0 0 10px rgba(255, 182, 200, 0.5);
+    }
+
+    .pizza-error-btn:active {
+      transform: scale(0.96);
+    }
+
+    @keyframes errorPop {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
+      .pizza-error-box,
       .reveal-header,
       .reveal-foot,
       .reveal-prompt,
@@ -840,6 +914,17 @@
       <line class="slash" x1="4" y1="4" x2="20" y2="20" stroke-width="1.6" />
     </svg>
   </button>
+
+  <!-- Pops up whenever the pizza theme is on -->
+  <div id="pizza-error" class="pizza-error" role="alertdialog" aria-modal="true" aria-labelledby="pizza-error-msg" hidden>
+    <div class="pizza-error-box">
+      <p id="pizza-error-msg" class="pizza-error-msg">ERROR: ur in pizza theme what da hell</p>
+      <div class="pizza-error-actions">
+        <button type="button" id="pizza-error-back" class="pizza-error-btn is-main">[ BACK TO HEARTS ]</button>
+        <button type="button" id="pizza-error-ok" class="pizza-error-btn">[ OK ]</button>
+      </div>
+    </div>
+  </div>
 
   <main class="stage">
     <!-- =======================================================================
@@ -1114,11 +1199,43 @@
         }
       }
 
+      const pizzaErrorEl = document.getElementById('pizza-error');
+      const pizzaErrorOk = document.getElementById('pizza-error-ok');
+      const pizzaErrorBack = document.getElementById('pizza-error-back');
+
+      function showPizzaError() {
+        pizzaErrorEl.hidden = false;
+        pizzaErrorBack.focus({ preventScroll: true });
+      }
+
+      function hidePizzaError() {
+        pizzaErrorEl.hidden = true;
+      }
+
       themeToggleBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         state.theme = state.theme === 'hearts' ? 'pizza' : 'hearts';
         applyTheme();
         saveState();
+        if (state.theme === 'pizza') showPizzaError();
+        else hidePizzaError();
+      });
+
+      pizzaErrorOk.addEventListener('click', (e) => {
+        e.stopPropagation();
+        hidePizzaError();
+      });
+
+      pizzaErrorBack.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.theme = 'hearts';
+        applyTheme();
+        saveState();
+        hidePizzaError();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !pizzaErrorEl.hidden) hidePizzaError();
       });
 
       /* =======================================================================
@@ -2335,6 +2452,7 @@
           renderTicket();
         }
         showScreen(state.screen, true);
+        if (state.theme === 'pizza') showPizzaError(); // still on pizza from last time
 
         initAmbientParticles();
         resizeHeartCanvas();
